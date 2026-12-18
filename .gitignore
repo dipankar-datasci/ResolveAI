@@ -1,0 +1,36 @@
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Model weights and caches
+outputs/
+third_party/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+.cache/
+huggingface_cache/
+
+# Generated datasets
+data/processed/*.jsonl
+data/processed/few_shot.json
+
+# Keep final evaluation data separate
+data/manual/test_manual.jsonl
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store

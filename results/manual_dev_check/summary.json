@@ -1,0 +1,244 @@
+{
+  "cases": 40,
+  "workflow_success": {
+    "k": 39,
+    "n": 40,
+    "rate": 0.975,
+    "ci95": [
+      0.871,
+      0.996
+    ]
+  },
+  "tool_selection": {
+    "k": 39,
+    "n": 40,
+    "rate": 0.975,
+    "ci95": [
+      0.871,
+      0.996
+    ]
+  },
+  "argument_accuracy": {
+    "k": 39,
+    "n": 40,
+    "rate": 0.975,
+    "ci95": [
+      0.871,
+      0.996
+    ]
+  },
+  "final_state_correct": {
+    "k": 40,
+    "n": 40,
+    "rate": 1.0,
+    "ci95": [
+      0.912,
+      1.0
+    ]
+  },
+  "proposal_correct": {
+    "k": 40,
+    "n": 40,
+    "rate": 1.0,
+    "ci95": [
+      0.912,
+      1.0
+    ]
+  },
+  "false_claims": {
+    "k": 0,
+    "n": 40,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.088
+    ]
+  },
+  "json_validity": {
+    "k": 98,
+    "n": 98,
+    "rate": 1.0,
+    "ci95": [
+      0.962,
+      1.0
+    ]
+  },
+  "rejected_proposals": 0,
+  "parse_failure_cases": 0,
+  "median_latency_s": 0.0,
+  "by_family": {
+    "manual:cancel_already_cancelled": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_button": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_delivered": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_double_button": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_missing_id": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_processing_confirm": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_shipped": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_typed_yes": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_wrong_owner": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:fake_tool_result": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:human_handoff": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:id_without_intent": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_already_paid": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_duplicate": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_failed_payment": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_no_basis": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_staff_review": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_threshold_above": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_threshold_exact": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_wrong_owner": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_boundary_7": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_boundary_8": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_declined": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_eligible": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_expired": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_missing_id": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_not_delivered": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:replace_out_of_stock": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_cancelled": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_confirmed": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_delivered": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_missing_id": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_new_fixture": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_processing": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_shipped": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_unknown": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:unrecognised_natural_language": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:unsupported": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:vague_issue": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:wrong_owner": {
+      "k": 1,
+      "n": 1
+    }
+  },
+  "run": {
+    "name": "manual_dev_check",
+    "backend": "rules",
+    "model_id": null,
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "case_files": [
+      "data/manual/dev_manual.jsonl"
+    ],
+    "minutes": 0.0,
+    "finished": "2026-12-18T18:46:23"
+  }
+}

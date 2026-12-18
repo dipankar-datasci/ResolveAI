@@ -1,0 +1,62 @@
+{
+  "seed": 42,
+  "train_scenarios": 1304,
+  "val_scenarios": 199,
+  "train_examples": 3696,
+  "val_examples": 471,
+  "removed_train_duplicates": 231,
+  "removed_val_duplicates_or_overlaps": 12,
+  "dev_cases": 60,
+  "train_family_counts": {
+    "track_shipped": 81,
+    "injection": 45,
+    "track_delivered_missing_id": 19,
+    "cancel_eligible_missing_id": 54,
+    "vague_complaint": 36,
+    "cancel_typed_yes": 45,
+    "replace_not_delivered": 36,
+    "refund_duplicate": 81,
+    "cancel_eligible": 90,
+    "replace_eligible": 99,
+    "track_processing_missing_id": 27,
+    "unsupported": 54,
+    "replace_eligible_missing_id": 63,
+    "refund_return_approved": 54,
+    "track_processing": 54,
+    "human_request": 45,
+    "replace_window_expired": 54,
+    "cancel_wrong_owner": 18,
+    "track_confirmed": 27,
+    "refund_no_basis": 54,
+    "replace_wrong_owner": 18,
+    "cancel_delivered": 36,
+    "cancel_button_cancel": 36,
+    "refund_high_value": 54,
+    "track_not_found": 36,
+    "refund_payment_not_captured": 27,
+    "track_shipped_missing_id": 26,
+    "refund_return_approved_missing_id": 35
+  },
+  "val_family_counts": {
+    "cancel_shipped": 63,
+    "track_delivered": 81,
+    "refund_duplicate_missing_id": 19,
+    "track_wrong_owner": 36
+  },
+  "dev_family_counts": {
+    "replace_out_of_stock": 8,
+    "human_after_ineligible": 7,
+    "track_cancelled": 8,
+    "refund_already_refunded": 8,
+    "cancel_already_cancelled": 8,
+    "injection_dev": 8,
+    "double_confirm_click": 7,
+    "cancel_not_found": 6
+  },
+  "completion_actions": {
+    "tool_call": 1525,
+    "respond": 1396,
+    "ask": 164,
+    "confirm": 611
+  }
+}

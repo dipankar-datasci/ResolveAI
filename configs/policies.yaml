@@ -1,0 +1,18 @@
+# Business rules for the fictional store. Everything that decides what is
+# allowed lives here (and in resolveai/policies.py), never in the model.
+version: v1
+
+# The simulated "today". Fixed so tests and datasets are reproducible.
+fixture_today: "2027-01-15"
+
+order_statuses: [confirmed, processing, shipped, delivered, cancelled]
+cancellable_statuses: [confirmed, processing]
+
+# Damage must be reported within this many days after delivery (inclusive).
+replacement_window_days: 7
+
+# Refunds above this amount go to staff review instead of being auto-approved.
+refund_review_threshold_paise: 500000   # Rs 5,000
+
+# Upper bound of tool calls the agent will run for one customer message.
+max_tool_calls_per_turn: 4

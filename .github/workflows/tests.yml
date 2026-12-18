@@ -1,0 +1,23 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Generate data and validate it
+        run: |
+          python scripts/build_data.py --train-scenarios 300 --seed 1
+          python scripts/validate_data.py
+      - name: Harness sanity check with the rule-based stand-in
+        run: python scripts/evaluate.py --backend rules --name ci_rules

@@ -1,0 +1,4 @@
+# Only for running the quantized GGUF model on CPU (the Hugging Face Space and the AWS CPU path).
+-r requirements.txt
+huggingface_hub>=0.23
+llama-cpp-python

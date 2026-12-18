@@ -1,0 +1,25 @@
+# QLoRA SFT settings. These are sensible starting points, not tuned values.
+model_id: Qwen/Qwen3-4B-Instruct-2507
+train_file: data/processed/train.jsonl
+val_file: data/processed/val.jsonl
+output_dir: outputs/resolvelm-qlora
+seed: 42
+
+max_length: 1280          # examples longer than this are dropped (and counted), never truncated
+num_train_epochs: 2
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 2.0e-4
+lr_scheduler_type: cosine
+warmup_ratio: 0.03
+weight_decay: 0.0
+logging_steps: 10
+eval_steps: 100
+save_steps: 100
+save_total_limit: 2
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]

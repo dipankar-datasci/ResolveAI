@@ -1,0 +1,12 @@
+# Training, merging, evaluating real models and publishing. Needs an NVIDIA GPU for training.
+# Install a CUDA build of torch first if your platform does not already have one (see pytorch.org).
+-r requirements.txt
+torch
+transformers>=4.51
+peft>=0.14
+trl>=0.20
+datasets>=2.19
+accelerate>=0.30
+bitsandbytes>=0.43
+huggingface_hub>=0.23
+sentencepiece
