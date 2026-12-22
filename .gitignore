@@ -1,36 +1,106 @@
-# Python environment
+# ==========================================
+# Python virtual environments
+# ==========================================
 .venv/
+.venv-amd/
+.venv-nvidia/
 venv/
+env/
+
+# ==========================================
+# Python cache and testing artifacts
+# ==========================================
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Credentials
+# ==========================================
+# Credentials and sensitive configuration
+# ==========================================
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+token
+stored_tokens
 
-# Model weights and caches
+# ==========================================
+# Model weights and training checkpoints
+# ==========================================
 outputs/
+checkpoints/
+checkpoint-*/
+incomplete-checkpoint-*/
 third_party/
 *.gguf
 *.safetensors
 *.bin
 *.pt
 *.pth
+*.ckpt
+*.onnx
+
+# ==========================================
+# Hugging Face and model caches
+# ==========================================
 .cache/
 huggingface_cache/
+hf_cache/
+*.incomplete
 
+# ==========================================
 # Generated datasets
+# ==========================================
 data/processed/*.jsonl
 data/processed/few_shot.json
 
-# Keep final evaluation data separate
+# ==========================================
+# Private held-out evaluation data
+# ==========================================
 data/manual/test_manual.jsonl
 
-# IDE and operating system
+# Keep final evaluation case-level outputs private
+results/**/cases.jsonl
+results/**/checkpoint.json
+results/test_runs.log
+
+# ==========================================
+# Training logs and temporary files
+# ==========================================
+wandb/
+runs/
+logs/
+*.log
+*.tmp
+*.temp
+
+# ==========================================
+# Local database files
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# ==========================================
+# IDE and operating system files
+# ==========================================
 .vscode/
 .idea/
 .DS_Store
+Thumbs.db
+Desktop.ini
+.ipynb_checkpoints/
+
+# ==========================================
+# Build artifacts
+# ==========================================
+build/
+dist/
+*.egg-info/

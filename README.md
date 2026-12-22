@@ -2,7 +2,9 @@
 
 ResolveAI is an end-to-end small-language-model fine-tuning and tool-calling project for a fictional e-commerce support system. It is designed to help resolve customer issues, not merely answer FAQs. A deterministic backend verifies every proposed action and keeps customer confirmation separate from model generation.
 
-**Status (18 December 2026): CPU implementation and preparation verified; GPU benchmarking, QLoRA training and public deployment pending.** The working local demo currently uses a rule-based stand-in, not a trained LLM. No measured LLM performance or live deployment is claimed yet.
+**Status (22 December 2026): CPU implementation and three-model GPU screening completed.** Qwen3-4B-Instruct-2507 is the provisionally selected candidate for QLoRA supervised fine-tuning. The working local demo uses a rule-based stand-in; fine-tuning, final-test evaluation, Hugging Face publication and public deployment are pending.
+
+[Architecture](#architecture) · [Benchmark results](#base-model-selection-and-benchmark-results) · [Quick start](#quick-start-cpu-windows-powershell) · [GPU workflow](#college-gpu-execution--start-here)
 
 ## What the application does
 
@@ -60,22 +62,24 @@ Generated JSONL files are not committed by default. Keep the 120-case final test
 
 ## Research and fine-tuning plan
 
-1. Screen three instruction-tuned candidates, using the same 100-case development set, zero-shot prompts, 4-bit inference and generation settings.
-2. Select one model using workflow success, critical safety review and practical efficiency. A gap of at most five percentage points is treated as a practical tie, not statistical equivalence.
-3. Run a ten-step QLoRA smoke test; train only the selected model using supervised fine-tuning and completion-only loss.
-4. Compare its original zero-shot result, few-shot prompting baseline and fine-tuned adapter on the same dev set.
-5. Inspect failures, freeze the configuration and run the final 120-case held-out evaluation.
-6. Publish the adapter and, if compatible and affordable, merged model; deploy the Gradio application using the verified trained checkpoint.
+- [x] Implement policy-checked tools, agent and Gradio demo.
+- [x] Generate and validate the SFT corpus and development datasets.
+- [x] Screen three instruction-tuned candidates on the same 100-case development benchmark.
+- [x] Provisionally select a model using workflow success, safety checks and practical efficiency.
+- [ ] Review failure traces and establish a few-shot prompting baseline.
+- [ ] Run a short QLoRA smoke test and verify checkpoint/resume on the GPU.
+- [ ] Train the selected model with supervised fine-tuning and completion-only loss.
+- [ ] Compare the original model and adapted model on development data.
+- [ ] Freeze the configuration and evaluate on the separate 120-case final test set.
+- [ ] Publish the verified adapter on Hugging Face and deploy the Gradio application.
 
-| Candidate | Nominal size | CPU template status | GPU screening |
+| Candidate | Nominal size | CPU template check | GPU screening |
 |---|---:|---|---|
-| [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) | 4B | Passed | Pending |
-| [Llama-3.2-3B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct) | 3B | Passed | Pending |
-| [Gemma-3-4b-it](https://huggingface.co/google/gemma-3-4b-it) | 4B | Passed | Pending |
+| [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) | 4B | Passed | Completed; selected provisionally |
+| [Llama-3.2-3B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct) | 3B | Passed | Completed |
+| [Gemma-3-4b-it](https://huggingface.co/google/gemma-3-4b-it) | 4B | Passed | Completed |
 
-There is no preselected winner. `configs/train.yaml` initially contains Qwen as a placeholder; every training and evaluation command must explicitly use the selected checkpoint. Gemma needs the text-only loader compatibility step in the run guide.
-
-The project uses PEFT/QLoRA, not full fine-tuning, knowledge distillation, DPO or GRPO. These are unnecessary for this initial scope. The intended hardware is a college NVIDIA GPU with 24 GB VRAM, subject to verification.
+The project uses PEFT/QLoRA rather than full fine-tuning, knowledge distillation, DPO or GRPO. Those additional methods are outside the initial scope. The benchmark was completed on a college AMD Radeon PRO W7900 using PyTorch ROCm/HIP on Windows. NVIDIA CUDA is an alternative environment, not the hardware used for these benchmark results.
 
 ## Verified results so far
 
@@ -96,20 +100,66 @@ Results observed in the local PowerShell runs:
 
 The one rule-baseline failure was `manual:unrecognised_natural_language`. A useful future test is whether an LLM improves robustness to unfamiliar language. The rule baseline is not evidence of LLM accuracy: the expert also generated the SFT labels.
 
-## LLM benchmark results (to be populated after GPU runs)
+## Base model selection and benchmark results
 
-| Metric | Qwen | Llama | Gemma |
-|---|---|---|---|
-| Workflow success (k/n, 95% CI) | Pending | Pending | Pending |
-| Tool selection | Pending | Pending | Pending |
-| Argument accuracy | Pending | Pending | Pending |
-| Strict JSON validity | Pending | Pending | Pending |
-| Flagged false claims | Pending | Pending | Pending |
-| Median generation latency (seconds) | Pending | Pending | Pending |
+### Experimental setup
 
-Once a model has been selected, add a second table for its zero-shot, few-shot and QLoRA variants, with separate dev and final-test results. Do not fill it with hypothetical numbers.
+| Setting | Value |
+|---|---|
+| Candidates | Three instruction-tuned foundation models, without ResolveAI adapters |
+| Evaluation data | 60 generated dev cases + 40 curated manual dev cases |
+| Total evaluations | 300 model-case workflows (100 per candidate) |
+| Prompting | Zero-shot (0 worked examples) |
+| Inference | 4-bit NF4, double quantization; greedy decoding, as configured in the project |
+| Hardware | AMD Radeon PRO W7900 |
+| Runtime | Windows, PyTorch ROCm/HIP |
+| Final held-out test | 120 cases, not used in model selection |
 
-Workflow success requires correct ordered tool selection, arguments, request and ticket state, confirmation proposal, final action type, no detected false claim and no parse error. JSON validity is per generation; most other rates are per case. The false-claim detector is heuristic. Confidence intervals reflect sampling uncertainty under approximate independence; synthetic case families may be correlated. Median latency is per generation, not total user response time.
+### Measured zero-shot results
+
+| Metric | Qwen3 4B | Llama 3.2 3B | Gemma 3 4B |
+|---|---:|---:|---:|
+| Workflow success ↑ | **22/100 (22.0%)** | 4/100 (4.0%) | 11/100 (11.0%) |
+| Workflow success 95% CI | 15%–31% | 2%–10% | 6%–19% |
+| Tool selection ↑ | **37.0%** | 7.0% | 15.0% |
+| Argument accuracy ↑ | **37.0%** | 7.0% | 15.0% |
+| Final state correct ↑ | **93.0%** | 83.0% | 89.0% |
+| Proposal correct ↑ | **88.0%** | 80.0% | 65.0% |
+| Flagged false claims ↓ | 7.0% | 4.0% | **2.0%** |
+| Strict JSON validity ↑ | 166/225 (73.8%) | **117/129 (90.7%)** | 49/192 (25.5%) |
+| Policy-rejected proposals ↓ (count) | 4 | **1** | 22 |
+| Median generation latency ↓ | 1.425 s | **0.995 s** | 1.762 s |
+
+Results are transcribed from completed terminal logs. The original reports are generated by the evaluator. Package versions and exact weight revision hashes were not captured in the supplied result logs.
+
+### Selection rationale
+
+**Selected candidate: `Qwen/Qwen3-4B-Instruct-2507`.**
+
+Qwen achieved the highest observed workflow success, tool selection, argument accuracy, final-state accuracy and proposal accuracy. Its workflow success was 11 percentage points above Gemma and 18 points above Llama, exceeding the planned five-percentage-point practical tie margin.
+
+Llama was faster and better at producing valid JSON, but rarely selected the correct tools. Gemma flagged fewer false claims but had lower workflow success and more policy-rejected proposals. Qwen still requires review of its false claims and unsafe proposals; this comparison is not a production readiness assessment.
+
+The selection is an engineering decision based on the observed development benchmark, not evidence that Qwen is universally superior or that the Qwen–Gemma difference is statistically significant. Their marginal confidence intervals overlap. The low scores motivate failure analysis, but do not prove that synthetic data or model quality is the sole cause.
+
+- [Detailed model-selection report](docs/model_selection.md)
+- [Combined metrics CSV](results/model_selection/metrics.csv)
+- [Qwen evaluation report](results/screen_qwen/report.md)
+- [Llama evaluation report](results/screen_llama/report.md)
+- [Gemma evaluation report](results/screen_gemma_local/report.md)
+
+Workflow success requires correct ordered tool selection, arguments, request and ticket state, confirmation proposal, final action type, no detected false claim and no parse error. JSON validity is per generation; most other rates are per case. The false-claim detector is heuristic. A policy-rejected proposal is a blocked action, not necessarily an executed violation. Correct final database state alone does not establish a successful workflow: inaction can sometimes leave the state unchanged as expected. Confidence intervals reflect sampling uncertainty under approximate independence; synthetic case families may be correlated. Median latency measures one generation, not total response time.
+
+### Before-versus-after fine-tuning
+
+| Variant | Development workflow success | Final-test workflow success |
+|---|---:|---:|
+| Rule-based expert | 99/100 (99%) | Not measured |
+| Qwen zero-shot | 22/100 (22%) | Not measured |
+| Qwen few-shot | Pending | Pending |
+| Qwen QLoRA SFT | Pending | Pending |
+
+The rule expert generated the SFT labels, so its development result is a workflow-consistency baseline, not an independent assessment of natural language generalization. The final test set will remain separate until the model and experiment settings are frozen.
 
 ## Quick start (CPU, Windows PowerShell)
 
@@ -131,7 +181,30 @@ For Linux, activate using `source .venv/bin/activate` and set `export RESOLVEAI_
 
 ## College GPU execution — start here
 
-**[Detailed step-by-step run guide](docs/RUN_GUIDE.md)** covers cloning, installing CUDA PyTorch, authenticating Hugging Face, preserving the dataset, checking Gemma compatibility, screening, selecting, training, evaluating, publishing and deploying. Follow it in order instead of running the original Qwen-default commands blindly.
+Read the [detailed run guide](docs/RUN_GUIDE.md) for general setup, data transfer, fine-tuning, publication and deployment. Its original CUDA setup and pre-screening instructions may differ from the completed AMD ROCm environment; the successful benchmark configuration and current status are recorded above.
+
+### Reproduce the development screening
+
+From the project root, with the working ROCm environment and model cache already configured:
+
+```powershell
+.\.venv-amd\Scripts\Activate.ps1
+
+python -c "import torch; print(torch.__version__); print('HIP:', torch.version.hip); print('GPU:', torch.cuda.is_available())"
+
+python scripts/evaluate.py --backend transformers --model-id Qwen/Qwen3-4B-Instruct-2507 --few-shot 0 --name screen_qwen --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+
+python scripts/evaluate.py --backend transformers --model-id meta-llama/Llama-3.2-3B-Instruct --few-shot 0 --name screen_llama --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+
+$gemma = "PATH_TO_LOCAL_GEMMA_3_4B_IT"
+python scripts/evaluate.py --backend transformers --model-id $gemma --few-shot 0 --name screen_gemma_local --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+```
+
+The Gemma benchmark used a local copy of its full model checkpoint and a compatible conditional-generation loader. Replace the placeholder with the actual model directory. These commands assume the two development files are available. Use separate run names for new experiments to preserve the original reports. Enable Hugging Face offline mode only when all the required files are cached.
+
+### Next: QLoRA
+
+Review zero-shot failures and run the few-shot baseline first. Verify the checkpoint-enabled scripts are installed (the completed benchmark logs still resemble the original evaluator). Preserve `results/` and `outputs/` locally. After confirming the updated training script and GPU smoke test work, use the selected model explicitly and keep the smoke output separate from full training. The training run has not yet been performed.
 
 ## Project layout
 
@@ -144,9 +217,13 @@ ResolveAI/
 ├── data/
 │   ├── manual/               # Dev cases; private final cases restored locally
 │   └── processed/            # Regenerable SFT/eval files
-├── docs/                     # Run guide, architecture, cards, deployment
+├── docs/                     # Run guide, architecture, model selection, cards, deployment
 ├── tests/                    # Automated tests
 ├── results/                  # Experiment reports (exclude held-out per-case outputs)
+│   ├── model_selection/     # Combined metrics CSV
+│   ├── screen_qwen/         # Zero-shot development run
+│   ├── screen_llama/        # Zero-shot development run
+│   └── screen_gemma_local/  # Zero-shot development run
 └── outputs/                  # Local adapters, checkpoint files and optional merged weights
 ```
 
@@ -155,11 +232,11 @@ ResolveAI/
 - [Architecture](docs/architecture.md) · [Policies](docs/policies.md)
 - [Model card draft](docs/model_card.md) · [Dataset card](docs/dataset_card.md)
 - Deployment options are in the updated [run guide](docs/RUN_GUIDE.md). The original [deployment notes](docs/deployment.md) are secondary; hardware eligibility and costs must be checked before launching.
-- GitHub, Hugging Face adapter / model, and live demo URLs will be added when actually available.
+- [GitHub repository](https://github.com/dipankar-datasci/ResolveAI). Hugging Face adapter/model and public demo URLs will be added after successful publication and deployment.
 
 ## Limitations
 
-This is an English-language synthetic benchmark with limited business coverage; results do not establish production readiness. The demo customer selector is not real authentication. The rule expert and generator share assumptions; the curated evaluation cases may share author/AI biases. Reusing the dev set for selection and training decisions can cause development-set overfitting. No claim about fine-tuning improvement is made until comparisons are measured.
+This is an English-language synthetic benchmark with limited business coverage; results do not establish production readiness. The demo customer selector is not real authentication. The rule expert and generator share assumptions; the curated evaluation cases may share author/AI biases. Reusing the dev set for selection and training decisions can cause development-set overfitting. No claim about fine-tuning improvement is made until comparisons are measured. Quantization, chat-template implementation and generation settings can influence the model comparison; only three candidates and one development benchmark were tested.
 
 ## License
 

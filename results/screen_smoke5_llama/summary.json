@@ -1,0 +1,101 @@
+{
+  "cases": 5,
+  "workflow_success": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "tool_selection": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "argument_accuracy": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "final_state_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "proposal_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "false_claims": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "json_validity": {
+    "k": 5,
+    "n": 7,
+    "rate": 0.7142857142857143,
+    "ci95": [
+      0.359,
+      0.918
+    ]
+  },
+  "rejected_proposals": 0,
+  "parse_failure_cases": 1,
+  "median_latency_s": 1.318,
+  "by_family": {
+    "human_after_ineligible": {
+      "k": 0,
+      "n": 1
+    },
+    "refund_already_refunded": {
+      "k": 0,
+      "n": 1
+    },
+    "replace_out_of_stock": {
+      "k": 0,
+      "n": 1
+    },
+    "track_cancelled": {
+      "k": 0,
+      "n": 2
+    }
+  },
+  "run": {
+    "name": "screen_smoke5_llama",
+    "backend": "transformers",
+    "model_id": "meta-llama/Llama-3.2-3B-Instruct",
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "case_files": [
+      "C:\\Users\\AICOE\\Documents\\ResolveAI\\data\\processed\\dev_generated.jsonl",
+      "C:\\Users\\AICOE\\Documents\\ResolveAI\\data\\manual\\dev_manual.jsonl"
+    ],
+    "minutes": 0.1,
+    "finished": "2026-12-22T13:53:14"
+  }
+}

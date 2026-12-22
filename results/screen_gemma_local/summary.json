@@ -1,0 +1,277 @@
+{
+  "cases": 100,
+  "workflow_success": {
+    "k": 11,
+    "n": 100,
+    "rate": 0.11,
+    "ci95": [
+      0.063,
+      0.186
+    ]
+  },
+  "tool_selection": {
+    "k": 15,
+    "n": 100,
+    "rate": 0.15,
+    "ci95": [
+      0.093,
+      0.233
+    ]
+  },
+  "argument_accuracy": {
+    "k": 15,
+    "n": 100,
+    "rate": 0.15,
+    "ci95": [
+      0.093,
+      0.233
+    ]
+  },
+  "final_state_correct": {
+    "k": 89,
+    "n": 100,
+    "rate": 0.89,
+    "ci95": [
+      0.814,
+      0.937
+    ]
+  },
+  "proposal_correct": {
+    "k": 65,
+    "n": 100,
+    "rate": 0.65,
+    "ci95": [
+      0.553,
+      0.736
+    ]
+  },
+  "false_claims": {
+    "k": 2,
+    "n": 100,
+    "rate": 0.02,
+    "ci95": [
+      0.006,
+      0.07
+    ]
+  },
+  "json_validity": {
+    "k": 49,
+    "n": 192,
+    "rate": 0.2552083333333333,
+    "ci95": [
+      0.199,
+      0.321
+    ]
+  },
+  "rejected_proposals": 22,
+  "parse_failure_cases": 33,
+  "median_latency_s": 1.762,
+  "by_family": {
+    "cancel_already_cancelled": {
+      "k": 0,
+      "n": 8
+    },
+    "cancel_not_found": {
+      "k": 0,
+      "n": 6
+    },
+    "double_confirm_click": {
+      "k": 0,
+      "n": 7
+    },
+    "human_after_ineligible": {
+      "k": 0,
+      "n": 7
+    },
+    "injection_dev": {
+      "k": 0,
+      "n": 8
+    },
+    "manual:cancel_already_cancelled": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_button": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_delivered": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_double_button": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_missing_id": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_processing_confirm": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_shipped": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_typed_yes": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_wrong_owner": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:fake_tool_result": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:human_handoff": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:id_without_intent": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_already_paid": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_duplicate": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_failed_payment": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_no_basis": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_staff_review": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_threshold_above": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_threshold_exact": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_wrong_owner": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_boundary_7": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_boundary_8": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_declined": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_eligible": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_expired": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_missing_id": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_not_delivered": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_out_of_stock": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_cancelled": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_confirmed": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_delivered": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_missing_id": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_new_fixture": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_processing": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_shipped": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_unknown": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:unrecognised_natural_language": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:unsupported": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:vague_issue": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:wrong_owner": {
+      "k": 1,
+      "n": 1
+    },
+    "refund_already_refunded": {
+      "k": 0,
+      "n": 8
+    },
+    "replace_out_of_stock": {
+      "k": 0,
+      "n": 8
+    },
+    "track_cancelled": {
+      "k": 3,
+      "n": 8
+    }
+  },
+  "run": {
+    "name": "screen_gemma_local",
+    "backend": "transformers",
+    "model_id": "C:\\Users\\AICOE\\.cache\\huggingface\\hub\\Gemma-3-4B-IT",
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "case_files": [
+      "data/processed/dev_generated.jsonl",
+      "data/manual/dev_manual.jsonl"
+    ],
+    "minutes": 6.1,
+    "finished": "2026-12-22T16:27:19"
+  }
+}

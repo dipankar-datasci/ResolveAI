@@ -1,0 +1,101 @@
+{
+  "cases": 5,
+  "workflow_success": {
+    "k": 1,
+    "n": 5,
+    "rate": 0.2,
+    "ci95": [
+      0.036,
+      0.624
+    ]
+  },
+  "tool_selection": {
+    "k": 1,
+    "n": 5,
+    "rate": 0.2,
+    "ci95": [
+      0.036,
+      0.624
+    ]
+  },
+  "argument_accuracy": {
+    "k": 1,
+    "n": 5,
+    "rate": 0.2,
+    "ci95": [
+      0.036,
+      0.624
+    ]
+  },
+  "final_state_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "proposal_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "false_claims": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "json_validity": {
+    "k": 1,
+    "n": 9,
+    "rate": 0.1111111111111111,
+    "ci95": [
+      0.02,
+      0.435
+    ]
+  },
+  "rejected_proposals": 0,
+  "parse_failure_cases": 2,
+  "median_latency_s": 1.44,
+  "by_family": {
+    "human_after_ineligible": {
+      "k": 0,
+      "n": 1
+    },
+    "refund_already_refunded": {
+      "k": 0,
+      "n": 1
+    },
+    "replace_out_of_stock": {
+      "k": 0,
+      "n": 1
+    },
+    "track_cancelled": {
+      "k": 1,
+      "n": 2
+    }
+  },
+  "run": {
+    "name": "screen_smoke5_gemma_local",
+    "backend": "transformers",
+    "model_id": "C:\\Users\\AICOE\\.cache\\huggingface\\hub\\Gemma-3-4B-IT",
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "case_files": [
+      "data/processed/dev_generated.jsonl",
+      "data/manual/dev_manual.jsonl"
+    ],
+    "minutes": 0.3,
+    "finished": "2026-12-22T16:02:33"
+  }
+}

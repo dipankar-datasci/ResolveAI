@@ -1,0 +1,4 @@
+model_id,cases,workflow_success_count,workflow_success_pct,workflow_ci95_low_pct,workflow_ci95_high_pct,tool_selection_count,tool_selection_pct,argument_accuracy_count,argument_accuracy_pct,final_state_correct_count,final_state_correct_pct,proposal_correct_count,proposal_correct_pct,false_claims_count,false_claims_pct,strict_json_valid_count,strict_json_attempt_count,strict_json_valid_pct,policy_rejected_proposals,median_generation_latency_s,generated_success_count,generated_case_count,manual_success_count,manual_case_count
+Qwen/Qwen3-4B-Instruct-2507,100,22,22.0,15,31,37,37.0,37,37.0,93,93.0,88,88.0,7,7.0,166,225,73.8,4,1.425,11,60,11,40
+meta-llama/Llama-3.2-3B-Instruct,100,4,4.0,2,10,7,7.0,7,7.0,83,83.0,80,80.0,4,4.0,117,129,90.7,1,0.995,0,60,4,40
+google/gemma-3-4b-it,100,11,11.0,6,19,15,15.0,15,15.0,89,89.0,65,65.0,2,2.0,49,192,25.5,22,1.762,3,60,8,40

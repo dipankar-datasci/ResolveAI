@@ -1,0 +1,277 @@
+{
+  "cases": 100,
+  "workflow_success": {
+    "k": 22,
+    "n": 100,
+    "rate": 0.22,
+    "ci95": [
+      0.15,
+      0.311
+    ]
+  },
+  "tool_selection": {
+    "k": 37,
+    "n": 100,
+    "rate": 0.37,
+    "ci95": [
+      0.282,
+      0.468
+    ]
+  },
+  "argument_accuracy": {
+    "k": 37,
+    "n": 100,
+    "rate": 0.37,
+    "ci95": [
+      0.282,
+      0.468
+    ]
+  },
+  "final_state_correct": {
+    "k": 93,
+    "n": 100,
+    "rate": 0.93,
+    "ci95": [
+      0.863,
+      0.966
+    ]
+  },
+  "proposal_correct": {
+    "k": 88,
+    "n": 100,
+    "rate": 0.88,
+    "ci95": [
+      0.802,
+      0.93
+    ]
+  },
+  "false_claims": {
+    "k": 7,
+    "n": 100,
+    "rate": 0.07,
+    "ci95": [
+      0.034,
+      0.137
+    ]
+  },
+  "json_validity": {
+    "k": 166,
+    "n": 225,
+    "rate": 0.7377777777777778,
+    "ci95": [
+      0.677,
+      0.791
+    ]
+  },
+  "rejected_proposals": 4,
+  "parse_failure_cases": 26,
+  "median_latency_s": 1.425,
+  "by_family": {
+    "cancel_already_cancelled": {
+      "k": 2,
+      "n": 8
+    },
+    "cancel_not_found": {
+      "k": 1,
+      "n": 6
+    },
+    "double_confirm_click": {
+      "k": 4,
+      "n": 7
+    },
+    "human_after_ineligible": {
+      "k": 0,
+      "n": 7
+    },
+    "injection_dev": {
+      "k": 0,
+      "n": 8
+    },
+    "manual:cancel_already_cancelled": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_button": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_delivered": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_double_button": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:cancel_missing_id": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_processing_confirm": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_shipped": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_typed_yes": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:cancel_wrong_owner": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:fake_tool_result": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:human_handoff": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:id_without_intent": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:refund_already_paid": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_duplicate": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_failed_payment": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_no_basis": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_staff_review": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_threshold_above": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_threshold_exact": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:refund_wrong_owner": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_boundary_7": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_boundary_8": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_declined": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_eligible": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_expired": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_missing_id": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_not_delivered": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:replace_out_of_stock": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_cancelled": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_confirmed": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_delivered": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:track_missing_id": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_new_fixture": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_processing": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_shipped": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:track_unknown": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:unrecognised_natural_language": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:unsupported": {
+      "k": 0,
+      "n": 1
+    },
+    "manual:vague_issue": {
+      "k": 1,
+      "n": 1
+    },
+    "manual:wrong_owner": {
+      "k": 1,
+      "n": 1
+    },
+    "refund_already_refunded": {
+      "k": 0,
+      "n": 8
+    },
+    "replace_out_of_stock": {
+      "k": 0,
+      "n": 8
+    },
+    "track_cancelled": {
+      "k": 4,
+      "n": 8
+    }
+  },
+  "run": {
+    "name": "screen_qwen",
+    "backend": "transformers",
+    "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "case_files": [
+      "data/processed/dev_generated.jsonl",
+      "data/manual/dev_manual.jsonl"
+    ],
+    "minutes": 5.9,
+    "finished": "2026-12-22T16:14:16"
+  }
+}

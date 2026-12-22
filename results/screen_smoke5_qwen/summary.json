@@ -1,0 +1,101 @@
+{
+  "cases": 5,
+  "workflow_success": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "tool_selection": {
+    "k": 3,
+    "n": 5,
+    "rate": 0.6,
+    "ci95": [
+      0.231,
+      0.882
+    ]
+  },
+  "argument_accuracy": {
+    "k": 3,
+    "n": 5,
+    "rate": 0.6,
+    "ci95": [
+      0.231,
+      0.882
+    ]
+  },
+  "final_state_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "proposal_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "false_claims": {
+    "k": 2,
+    "n": 5,
+    "rate": 0.4,
+    "ci95": [
+      0.118,
+      0.769
+    ]
+  },
+  "json_validity": {
+    "k": 8,
+    "n": 12,
+    "rate": 0.6666666666666666,
+    "ci95": [
+      0.391,
+      0.862
+    ]
+  },
+  "rejected_proposals": 0,
+  "parse_failure_cases": 1,
+  "median_latency_s": 1.099,
+  "by_family": {
+    "human_after_ineligible": {
+      "k": 0,
+      "n": 1
+    },
+    "refund_already_refunded": {
+      "k": 0,
+      "n": 1
+    },
+    "replace_out_of_stock": {
+      "k": 0,
+      "n": 1
+    },
+    "track_cancelled": {
+      "k": 0,
+      "n": 2
+    }
+  },
+  "run": {
+    "name": "screen_smoke5_qwen",
+    "backend": "transformers",
+    "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "case_files": [
+      "C:\\Users\\AICOE\\Documents\\ResolveAI\\data\\processed\\dev_generated.jsonl",
+      "C:\\Users\\AICOE\\Documents\\ResolveAI\\data\\manual\\dev_manual.jsonl"
+    ],
+    "minutes": 0.2,
+    "finished": "2026-12-22T13:18:04"
+  }
+}
