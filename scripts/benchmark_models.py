@@ -27,7 +27,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--limit", type=int, choices=range(1, 101), metavar="1-100")
+    parser.add_argument("--model", choices=list(MODELS), help="run only one candidate")
+    parser.add_argument("--reuse-legacy", action="store_true", help="explicitly import matching old completed reports")
+    parser.add_argument("--tag", help="new experiment namespace if data/settings change")
     args = parser.parse_args()
+    if args.tag and not args.tag.replace("-", "").replace("_", "").isalnum():
+        parser.error("--tag must contain letters, numbers, hyphens or underscores")
 
     case_ids = []
     for path, expected in zip(CASES, (60, 40)):
@@ -42,10 +47,14 @@ def main():
 
     count = args.limit or len(case_ids)
     prefix = f"screen_smoke{count}" if args.limit is not None else "screen"
+    if args.tag:
+        prefix += "_" + args.tag
     env = os.environ.copy()
     env.pop("RESOLVEAI_ADAPTER_PATH", None)
     summaries = {}
     for label, model_id in MODELS.items():
+        if args.model and label != args.model:
+            continue
         name = f"{prefix}_{label}"
         command = [
             sys.executable, str(ROOT / "scripts/evaluate.py"),
@@ -55,6 +64,8 @@ def main():
         ]
         if args.limit is not None:
             command += ["--limit", str(count)]
+        if args.reuse_legacy:
+            command.append("--reuse-legacy")
         print(f"\n{model_id}: {count} cases, 4-bit, no adapter", flush=True)
         print(subprocess.list2cmdline(command), flush=True)
         if args.dry_run:
@@ -71,6 +82,10 @@ def main():
 
     if args.dry_run:
         print("\nDry run PASSED. No model weights loaded; no GPU used.")
+        return
+
+    if args.model:
+        print("Single-model run finished; run all candidates to write the combined report.")
         return
 
     lines = [
