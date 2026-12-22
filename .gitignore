@@ -104,3 +104,5 @@ Desktop.ini
 build/
 dist/
 *.egg-info/
+
+results/checkpoint_cpu_*/
