@@ -1,0 +1,9 @@
+split,configuration,cases,workflow_success_count,tool_selection_count,argument_accuracy_count,request_state_correct_count,proposal_correct_count,false_claim_flag_count,strict_json_valid_count,generation_count,policy_rejected_proposal_count,median_generation_seconds,workflow_ci_lower_percent_reported,workflow_ci_upper_percent_reported
+dev,Qwen zero-shot,100,22,37,37,93,88,7,166,225,4,1.425,15,31
+dev,Qwen 3-shot,100,47,68,68,99,99,9,224,244,0,1.265,38,57
+dev,ResolveLM QLoRA,100,98,99,99,100,100,1,260,260,0,2.356,93,99
+dev,Rule-based reference,100,99,99,99,100,100,0,257,257,0,0,95,100
+test,Qwen zero-shot,120,32,56,54,104,100,2,243,263,1,1.299,20,35
+test,Qwen 3-shot,120,63,83,82,118,116,5,280,301,0,1.335,44,61
+test,ResolveLM QLoRA,120,109,113,113,120,119,0,311,311,1,2.638,84,95
+test,Rule-based reference,120,89,91,90,108,107,0,262,262,0,0,66,81

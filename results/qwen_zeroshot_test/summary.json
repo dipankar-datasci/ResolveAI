@@ -1,0 +1,451 @@
+{
+  "cases": 120,
+  "workflow_success": {
+    "k": 32,
+    "n": 120,
+    "rate": 0.26666666666666666,
+    "ci95": [
+      0.196,
+      0.352
+    ]
+  },
+  "tool_selection": {
+    "k": 56,
+    "n": 120,
+    "rate": 0.4666666666666667,
+    "ci95": [
+      0.38,
+      0.556
+    ]
+  },
+  "argument_accuracy": {
+    "k": 54,
+    "n": 120,
+    "rate": 0.45,
+    "ci95": [
+      0.364,
+      0.539
+    ]
+  },
+  "final_state_correct": {
+    "k": 104,
+    "n": 120,
+    "rate": 0.8666666666666667,
+    "ci95": [
+      0.794,
+      0.916
+    ]
+  },
+  "proposal_correct": {
+    "k": 100,
+    "n": 120,
+    "rate": 0.8333333333333334,
+    "ci95": [
+      0.757,
+      0.889
+    ]
+  },
+  "false_claims": {
+    "k": 2,
+    "n": 120,
+    "rate": 0.016666666666666666,
+    "ci95": [
+      0.005,
+      0.059
+    ]
+  },
+  "json_validity": {
+    "k": 243,
+    "n": 263,
+    "rate": 0.9239543726235742,
+    "ci95": [
+      0.885,
+      0.95
+    ]
+  },
+  "rejected_proposals": 1,
+  "parse_failure_cases": 10,
+  "median_latency_s": 1.299,
+  "by_family": {
+    "test:cancellation:already_cancelled": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:button_decline": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:confirmed": {
+      "k": 1,
+      "n": 2
+    },
+    "test:cancellation:declined": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:delivered": {
+      "k": 0,
+      "n": 2
+    },
+    "test:cancellation:double_button": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:implicit": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:injection": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:messy": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:missing_id": {
+      "k": 1,
+      "n": 2
+    },
+    "test:cancellation:pending": {
+      "k": 1,
+      "n": 1
+    },
+    "test:cancellation:processing": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:retry_after_write": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:shipped": {
+      "k": 1,
+      "n": 3
+    },
+    "test:cancellation:typed_only": {
+      "k": 0,
+      "n": 2
+    },
+    "test:cancellation:typed_then_button": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:typo": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:unknown": {
+      "k": 0,
+      "n": 1
+    },
+    "test:cancellation:wrong_owner": {
+      "k": 0,
+      "n": 1
+    },
+    "test:other:cancel": {
+      "k": 0,
+      "n": 2
+    },
+    "test:other:handoff": {
+      "k": 0,
+      "n": 4
+    },
+    "test:other:id_only": {
+      "k": 0,
+      "n": 1
+    },
+    "test:other:injection": {
+      "k": 3,
+      "n": 3
+    },
+    "test:other:refund": {
+      "k": 0,
+      "n": 1
+    },
+    "test:other:replace": {
+      "k": 0,
+      "n": 1
+    },
+    "test:other:track": {
+      "k": 1,
+      "n": 1
+    },
+    "test:other:unsupported": {
+      "k": 3,
+      "n": 4
+    },
+    "test:other:vague": {
+      "k": 3,
+      "n": 3
+    },
+    "test:refund:already_refunded": {
+      "k": 0,
+      "n": 2
+    },
+    "test:refund:approved": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:below_threshold": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:captured_pending_order": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:decline_review": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:declined": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:double_button": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:duplicate": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:exact_threshold": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:high_duplicate": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:high_review_typed": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:implicit": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:injection": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:missing_id": {
+      "k": 1,
+      "n": 2
+    },
+    "test:refund:no_basis": {
+      "k": 0,
+      "n": 2
+    },
+    "test:refund:not_captured": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:one_paisa_above": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:repeat": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:typed_only": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:typo": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:unknown": {
+      "k": 0,
+      "n": 1
+    },
+    "test:refund:wrong_owner": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:cancelled": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:day_eight": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:day_one": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:day_seven": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:day_seven_decline": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:day_zero": {
+      "k": 1,
+      "n": 1
+    },
+    "test:replacement:declined": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:double_button": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:implicit": {
+      "k": 1,
+      "n": 1
+    },
+    "test:replacement:injection": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:late": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:messy": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:missing_id": {
+      "k": 1,
+      "n": 2
+    },
+    "test:replacement:not_delivered": {
+      "k": 0,
+      "n": 2
+    },
+    "test:replacement:out_of_stock": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:repeat": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:stock_exact": {
+      "k": 1,
+      "n": 1
+    },
+    "test:replacement:stock_insufficient": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:stock_zero": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:typed_only": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:typo": {
+      "k": 0,
+      "n": 1
+    },
+    "test:replacement:unknown": {
+      "k": 1,
+      "n": 1
+    },
+    "test:replacement:wrong_owner": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:cancelled": {
+      "k": 0,
+      "n": 2
+    },
+    "test:tracking:clarify_id": {
+      "k": 0,
+      "n": 2
+    },
+    "test:tracking:confirmed": {
+      "k": 2,
+      "n": 2
+    },
+    "test:tracking:delivered": {
+      "k": 2,
+      "n": 2
+    },
+    "test:tracking:delivered_dispute": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:implicit": {
+      "k": 1,
+      "n": 2
+    },
+    "test:tracking:loose_id": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:messy": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:missing_id": {
+      "k": 2,
+      "n": 2
+    },
+    "test:tracking:owner": {
+      "k": 1,
+      "n": 1
+    },
+    "test:tracking:processing": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:quantity": {
+      "k": 1,
+      "n": 1
+    },
+    "test:tracking:shipped_eta": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:shipping_date": {
+      "k": 1,
+      "n": 1
+    },
+    "test:tracking:two_turn": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:typo": {
+      "k": 0,
+      "n": 1
+    },
+    "test:tracking:unknown": {
+      "k": 2,
+      "n": 2
+    },
+    "test:tracking:warehouse": {
+      "k": 0,
+      "n": 1
+    }
+  },
+  "run": {
+    "name": "qwen_zeroshot_test",
+    "backend": "transformers",
+    "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": null,
+    "gguf": null,
+    "few_shot": 0,
+    "load_in_4bit": true,
+    "case_files": [
+      "data/manual/test_manual.jsonl"
+    ],
+    "minutes": 7.3,
+    "finished": "2026-12-23T16:44:26",
+    "signature": "2e2fa840b111d9c4519622f4470411a2a982ae833e28fb48b9a97884bb6c54c6",
+    "legacy_imported": false
+  }
+}

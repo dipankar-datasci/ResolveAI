@@ -1,10 +1,10 @@
 # ResolveAI deployment — current plan
 
-Status (18 December 2026): development UI and CPU smoke verified; trained model hosting is pending. Do not describe the rule-based demo as a trained-model deployment.
+Status (24 December 2026): development UI and CPU smoke verified; QLoRA adapter and held-out evaluation complete. Actual trained-adapter UI verification, Hub upload and public hosting are pending. Do not describe the rule-based demo as a trained-model deployment.
 
 The current, detailed execution instructions are in [RUN_GUIDE.md, steps 15–18](RUN_GUIDE.md). They supersede the older assumption that a CPU Gradio Space is always available for free.
 
-## Choose one route after LLM training
+## Choose one route now that training is complete
 
 | Route | Requirements | Trade-off |
 |---|---|---|
@@ -19,7 +19,7 @@ Choose direct adapter deployment if GPU hosting is available within your budget.
 Adapter backend:
 
 - RESOLVEAI_BACKEND=transformers
-- RESOLVEAI_MODEL_ID=the selected base checkpoint
+- RESOLVEAI_MODEL_ID=Qwen/Qwen3-4B-Instruct-2507
 - RESOLVEAI_ADAPTER_PATH=the verified local or Hugging Face adapter ID
 
 Merged backend: set RESOLVEAI_MODEL_ID to the verified merged model, omit ADAPTER_PATH.
@@ -42,3 +42,5 @@ For gated or private models, use a read-authorized secret. Never put tokens in c
 If publishing weights succeeds but hosting fails, report those separately. A Hub model repository is not by itself a live customer-facing application.
 
 Official resources: https://huggingface.co/docs/hub/spaces-overview and https://aws.amazon.com/ec2/pricing/.
+
+Recommended next step: verify local adapter UI, then upload adapter-only privately and validate reloading. A merged or GGUF version is optional and needs a distinct quality check. Keep simulated data and review response-integrity failure modes before opening a public demo. No real customer accounts or payment workflows.

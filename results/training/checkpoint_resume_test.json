@@ -1,0 +1,65 @@
+{
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "smoke_test": true,
+  "seed": 42,
+  "training_backend": "transformers.Trainer (single-GPU compatibility)",
+  "completion_only_loss": true,
+  "optimizer": "prebuilt_adamw_torch",
+  "train_metrics": {
+    "train_runtime": 53.4036,
+    "train_samples_per_second": 1.498,
+    "train_steps_per_second": 0.094,
+    "total_flos": 1998896078837760.0,
+    "train_loss": 0.4086403131484985,
+    "epoch": 2.5
+  },
+  "train_examples": 64,
+  "val_examples": 16,
+  "trainable_parameters": 33030144,
+  "total_parameters": 4055498240,
+  "train_minutes_this_invocation": 0.9,
+  "resumed_from": "C:\\Users\\AICOE\\Documents\\ResolveAI\\outputs\\smoke_resume_test\\checkpoint-5",
+  "save_steps": 5,
+  "global_step": 10,
+  "run_signature": "9e1af3178c25655067a12715c07ccfce78f28d87a0d9a151c18ca1035e762b9c",
+  "peak_vram_gb": 8.05,
+  "final_eval": null,
+  "versions": {
+    "torch": "2.9.1+rocm7.2.1",
+    "transformers": "5.27.1",
+    "peft": "0.22.0"
+  },
+  "config": {
+    "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+    "train_file": "data/processed/train.jsonl",
+    "val_file": "data/processed/val.jsonl",
+    "output_dir": "outputs/resolvelm-qlora",
+    "seed": 42,
+    "max_length": 1280,
+    "num_train_epochs": 2,
+    "per_device_train_batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.0002,
+    "lr_scheduler_type": "cosine",
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.0,
+    "logging_steps": 10,
+    "eval_steps": 100,
+    "save_steps": 25,
+    "save_total_limit": 3,
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    }
+  }
+}

@@ -1,8 +1,9 @@
 # ResolveAI — Base model selection
 
-**Stage:** Completed zero-shot model screening (before fine-tuning)  
-**Evaluation date:** 22 December 2026  
-**Selected candidate:** `Qwen/Qwen3-4B-Instruct-2507` (provisional selection for QLoRA)
+**Stage:** Zero-shot screening, few-shot baseline, QLoRA SFT and final evaluation completed  
+**Screening date:** 22 December 2026  
+**Last updated:** 23 December 2026  
+**Selected candidate:** `Qwen/Qwen3-4B-Instruct-2507` (selected and trained with QLoRA; original screening decision was provisional)
 
 ## 1. Objective
 
@@ -21,7 +22,7 @@ The candidate models were evaluated on the application's own workflow benchmark 
 | Quantization | 4-bit NF4, double quantization (project configuration) |
 | Hardware | AMD Radeon PRO W7900 |
 | Runtime | Windows, PyTorch ROCm/HIP |
-| Generation | Greedy decoding (project inference configuration) |
+| Generation | Greedy initial decoding; nonzero-temperature retry after action parse failure |
 | Fine-tuned adapters | None |
 | Data | Synthetic business fixtures; no real customer data |
 | Final test set | Separate 120-case manual test set; not evaluated during this screening |
@@ -38,7 +39,7 @@ Reported results were transcribed from completed terminal outputs. The individua
 | Argument accuracy | **37/100 (37.0%)** | 7/100 (7.0%) | 15/100 (15.0%) |
 | Final state correct | **93/100 (93.0%)** | 83/100 (83.0%) | 89/100 (89.0%) |
 | Proposal correct | **88/100 (88.0%)** | 80/100 (80.0%) | 65/100 (65.0%) |
-| False claims (lower is better) | 7/100 (7.0%) | 4/100 (4.0%) | **2/100 (2.0%)** |
+| Flagged false claims (lower is better) | 7/100 (7.0%) | 4/100 (4.0%) | **2/100 (2.0%)** |
 | Strict JSON validity | 166/225 (73.8%) | **117/129 (90.7%)** | 49/192 (25.5%) |
 | Policy-rejected proposals (count) | 4 | **1** | 22 |
 | Median generation latency | 1.425 s | **0.995 s** | 1.762 s |
@@ -59,7 +60,7 @@ Subset values were derived from the 60-case and 100-case cumulative progress log
 
 Qwen is provisionally selected because workflow success is the primary task-specific metric and it achieved the best observed result. Its lead was 11 percentage points over Gemma and 18 over Llama, exceeding the planned five-percentage-point practical tie margin. It also achieved the highest tool selection, argument accuracy and proposal accuracy.
 
-Llama had the highest strict JSON validity and lowest median generation latency, but low workflow success. Gemma had the fewest false claims, but lower workflow success, low JSON validity and more policy-rejected proposals.
+Llama had the highest strict JSON validity and lowest median generation latency, but low workflow success. Gemma had the fewest heuristic false-claim flags, but lower workflow success, low JSON validity and more policy-rejected proposals.
 
 This is an engineering decision for this project, not a claim of universal superiority or statistical significance. The Qwen and Gemma confidence intervals overlap. A paired comparison using individual case outcomes would be needed for stronger statistical conclusions. No candidate is ready for autonomous production use, and safety failures must be reviewed before deployment.
 
@@ -67,16 +68,20 @@ This is an engineering decision for this project, not a claim of universal super
 
 The earlier rule-based expert achieved 99/100 development workflow success. Because the expert and generator share business logic, this is a consistency check, not an independent demonstration of real-world effectiveness.
 
-The low model success indicates a gap in end-to-end behavior; it does not by itself prove synthetic data quality problems. Inspect failed predictions for schema errors, wrong actions, arguments, unsupported claims, and evaluation or prompt problems.
+The low model success indicates a gap in end-to-end behavior; it does not by itself prove synthetic data quality problems. The scoring measures strict ordered workflow/action compliance, not merely the semantic accuracy of a customer-facing answer. False-claim detection is heuristic and may flag verified existing status; manual review is required.
 
-Planned (not measured yet):
+Completed (23 December 2026):
 
-1. Inspect Qwen's failure traces.
-2. Establish a Qwen few-shot prompting baseline with training-derived examples only.
-3. Run a short QLoRA training smoke test with resume checkpoints, then train the selected model.
-4. Compare baseline and adapted model on development data; freeze the model/settings.
-5. Evaluate selected baselines and the adapted model on the sealed final test set.
-6. Publish the adapter and verified evaluation results, then deploy the demo.
+1. Inspected 25 purposively sampled failed Qwen workflows. See [failure analysis](failure_analysis.md).
+2. Established a three-shot Qwen prompting baseline on the same development set. See Section 8.
+
+Subsequent milestones (completed 23–24 December 2026, except release):
+
+1. Verify the training and full-state resume mechanism in a short QLoRA smoke test.
+2. Complete QLoRA supervised fine-tuning using the selected model.
+3. Compare the zero-shot, few-shot and adapted models on development data; freeze the model/settings.
+4. Evaluate selected baselines and the adapted model on the sealed final test set.
+5. Pending: publish the adapter and deploy the demo.
 
 ## 6. Reproduce the zero-shot model screening
 
@@ -100,4 +105,64 @@ Gemma was evaluated using a local copy of the full checkpoint. Its loader must r
 - `results/screen_llama/` — original Llama run
 - `results/screen_gemma_local/` — original Gemma run
 
-Keep each run's `summary.json`, `report.md` and `cases.jsonl` together. Review files before publishing; do not publish private tokens, model weights, full training checkpoints or sealed final test data. Scores above are screening results, not final test performance.
+Keep each run's `summary.json`, `report.md` and `cases.jsonl` together locally. Publish reviewed aggregate summaries and reports; retain raw traces, evaluation checkpoints, training states and sealed final test data privately. Scores above are screening results, not final test performance.
+
+## 8. Post-screening validation — 23 December 2026
+
+The original three-model zero-shot comparison is preserved above. The following experiment investigates whether the selected Qwen model benefits from prompting alone, before any adapter training.
+
+### Diagnostic failure analysis
+
+The review covered 25 sampled unsuccessful Qwen development workflows, selected by family rather than randomly. Of these, 21 failed the tool-sequence check, 18 failed the final-action check, and eight encountered action parsing errors. The categories overlap. The tool-sequence check can reject alternative workflows even if the customer-facing response is reasonable, and the false-claim heuristic has limitations.
+
+These findings support further experimentation with workflow adherence, not the conclusion that the dataset or model is intrinsically defective. The original scores have not been revised.
+
+See [failure analysis](failure_analysis.md) for case-level examples, caveats and corrective decisions.
+
+### Measured few-shot baseline
+
+Qwen was evaluated with three stored worked examples, without an adapter, on the same 100 development cases. The exact provenance of these stored examples should be checked against the held-out data before final evaluation.
+
+| Metric | Qwen zero-shot | Qwen three-shot | Change |
+|---|---:|---:|---:|
+| Workflow success | 22/100 (22.0%) | **47/100 (47.0%)** | +25 pp |
+| Workflow success 95% CI | 15–31% | 38–57% | — |
+| Tool selection | 37/100 (37.0%) | **68/100 (68.0%)** | +31 pp |
+| Argument accuracy | 37/100 (37.0%) | **68/100 (68.0%)** | +31 pp |
+| Final request state correct | 93/100 (93.0%) | **99/100 (99.0%)** | +6 pp |
+| Proposal correct | 88/100 (88.0%) | **99/100 (99.0%)** | +11 pp |
+| Flagged false claims (lower better) | **7/100 (7.0%)** | 9/100 (9.0%) | +2 pp (worse) |
+| Strict JSON validity | 166/225 (73.8%) | **224/244 (91.8%)** | +18.0 pp |
+| Policy-rejected proposals (count) | 4 | **0** | 4 fewer |
+| Median generation latency | 1.425 s | **1.265 s** | −0.160 s |
+
+Few-shot prompting improved strict workflow success and JSON/action compliance, but refund and human-escalation workflows remain challenging, and some tracking or cancellation scenarios regressed. The higher false-claim flag count must be investigated; it is not an independently verified hallucination rate. No policy-rejected proposals were observed during this run, but this does not establish safety.
+
+These are development-set results, not held-out final-test results. The marginal confidence intervals are not a paired significance test.
+
+### Reproduce the few-shot baseline
+
+```powershell
+python scripts/evaluate.py --backend transformers --model-id Qwen/Qwen3-4B-Instruct-2507 --few-shot 3 --name qwen_fewshot3_dev --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+```
+
+The updated evaluator saved a checkpoint after every completed workflow. Repeat the same command for unchanged settings to resume or skip completed work; use a new run name when the configuration changes.
+
+### Updated selection and research decision
+
+Retain Qwen3-4B-Instruct-2507 as the provisionally selected model based on the original comparable zero-shot screening. The few-shot run provides a stronger Qwen-specific prompting baseline against which to evaluate QLoRA. It does not establish that Qwen is better than Llama or Gemma under few-shot prompting, because those variants were not measured.
+
+Do not remove failure criteria or overwrite earlier results to inflate scores. Any future revision of prompt or evaluation logic should be versioned; compare relevant configurations under the same settings before drawing conclusions about the effect of fine-tuning. The 47% few-shot result is a measured baseline, not a predicted fine-tuning score.
+
+**Outcome:** Smoke test, actual checkpoint recovery, full training and final evaluation subsequently completed. Publication and hosting are pending.
+
+### Additional artifacts
+
+- [Few-shot evaluation report](../results/qwen_fewshot3_dev/report.md)
+- [Combined Qwen prompting metrics](../results/qwen_experiments/metrics.csv)
+- [Training and experiment log](training_experiments.md)
+- [Checkpoint guide](../README_CHECKPOINTS.md)
+
+
+## 9. Final decision — 24 December 2026
+Qwen retained as the selected foundation checkpoint. QLoRA improved held-out workflow success from 32/120 (26.67%) zero-shot and 63/120 (52.50%) three-shot to 109/120 (90.83%). This does not test fine-tuned Llama or Gemma; the original comparative screening remains the selection evidence. See [training experiments](training_experiments.md) and [final evaluation](final_evaluation.md).

@@ -1,59 +1,49 @@
-# ResolveAI model card — DRAFT, not ready to publish
+---
+base_model: Qwen/Qwen3-4B-Instruct-2507
+library_name: peft
+license: apache-2.0
+language:
+- en
+pipeline_tag: text-generation
+tags:
+- qlora
+- lora
+- customer-support
+- tool-calling
+- synthetic
+---
 
-As of 18 December 2026 the candidate tokenizers and CPU runtime are verified, but the model has not been selected or trained. Replace all TODO fields only with recorded values. Add valid Hub YAML metadata after selection (base_model, appropriate license identifier, library_name, language, tags). Do not copy Qwen's license to a Llama or Gemma derivative.
+# ResolveLM v1 — QLoRA customer-support workflow adapter
 
-## Model overview
+Release candidate, trained locally on 23 December 2026; final evaluation completed 24 December. Hub and live demo URLs are not yet available.
 
-- Model ID: TODO (choose name permitted by the selected base license)
-- Base checkpoint and revision: TODO
-- Method: QLoRA supervised fine-tuning, 4-bit NF4, completion-only loss
-- Intended task: choose and format one customer-support action per turn for a fictional store
-- Repository: TODO GitHub URL
-- Intended backend: ResolveAI agent, validated tools and deterministic policy engine
-- Not a production authorization, authentication, or payment system.
+**Base:** [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507). Exact trained revision hash was not recorded. **Source:** [ResolveAI](https://github.com/dipankar-datasci/ResolveAI). This is a PEFT adapter, not standalone full model weights. Designed to produce one structured action per turn in the ResolveAI simulated e-commerce runtime. No real customer records, payments or authorization.
 
 ## Training
+- 3,696 synthetic SFT records; 471 validation, all retained; rule-expert targets, completion-only loss (prompt and padding masked).
+- NF4 double quantization, FP16 compute, AdamW cosine, LR 2e-4, seed 42, 2 epochs, 462 optimizer steps, max length 1280, effective batch 16, LoRA r=16, alpha=32, dropout=0.05 on attention and MLP projections.
+- AMD Radeon PRO W7900, Windows ROCm, torch 2.9.1+rocm7.2.1, transformers 5.27.1, peft 0.22.0. Single-GPU Trainer compatibility path.
+- 33,030,144 / 4,055,498,240 parameters trainable (0.81%); 82 min train runtime; 8.35 GB peak PyTorch allocated VRAM; average train loss 0.033573; final additional validation loss 0.011077. Adapter 132.19 MB (weights only).
 
-| Item | Recorded value |
-|---|---|
-| GPU / VRAM | TODO |
-| Model revision | TODO |
-| Training / validation records retained after length filtering | TODO |
-| LoRA rank / alpha / dropout | Planned 16 / 32 / 0.05; confirm actual |
-| Max length / epochs / effective batch size / learning rate | TODO |
-| Trainable and total parameters | TODO |
-| Total minutes / peak allocated VRAM | TODO |
-| Framework versions and seed | TODO |
-| Dataset | ResolveAI synthetic prompt/completion data; 3,696 train and 471 val before filtering |
+## Evaluation
+Development 98/100 and held-out 109/120 workflow success (95% Wilson CI 84–95%, rounded). Held-out comparators: Qwen zero-shot 32/120, three-shot 63/120, rules 89/120. Strict JSON 311/311, tool and arguments 113/120 each, request-state 120/120, ticket-state 118/120, proposals 119/120, false-claim heuristic 0/120, one blocked proposal, median generation 2.638 s. These are task-specific curated synthetic benchmarks, not real-world performance. See GitHub documentation for protocol and limitations.
 
-Use `results/train_summary.json` and the actual frozen training config. Report the GPU observed, not the intended capacity. If Gemma's vision tower was omitted, explicitly label the derivative as text-only.
-
-## Measured results
-
-Fill separate development and 120-case final tables for zero-shot, few-shot (if validated) and QLoRA. Report workflow success with numerator/denominator and confidence interval, tool selection, argument accuracy, JSON validity, false claims, request state and median generation latency. Add results for any deployed merged/GGUF version; do not assume equivalent quality.
-
-## Example output
-
+## Usage
+Clone the source repository with its runtime dependencies, use a compatible GPU, and restore the published adapter once available (or local trained adapter):
+```python
+from resolveai.inference import TransformersBackend
+backend = TransformersBackend(
+    "Qwen/Qwen3-4B-Instruct-2507",
+    adapter_path="outputs/resolvelm-qlora/adapter",
+)
+```
+For the full agent, configure RESOLVEAI_BACKEND=transformers, RESOLVEAI_MODEL_ID=Qwen/Qwen3-4B-Instruct-2507 and RESOLVEAI_ADAPTER_PATH to local or verified Hub ID; launch app.py. Illustrative action schema:
 ```json
 {"action":"tool_call","name":"check_eligibility","arguments":{"order_id":"ORD-1001","action":"cancel"}}
 ```
-
-Illustrative schema only, not a measured generation. The runtime validates it and returns trusted data.
-
-## Usage
-
-After choosing the base and publishing the adapter, replace the placeholders:
-
-```python
-from resolveai.inference import TransformersBackend
-backend = TransformersBackend("SELECTED_BASE_MODEL_ID",
-                              adapter_path="HF_USERNAME/ADAPTER_REPO")
-```
-
-The project code must use the matching model loader and chat template. See the GitHub run guide for launching the full Gradio application.
+Don't execute arbitrary generated JSON directly. Run tools and confirmation through server validation.
 
 ## Limitations and license
+AI-assisted curated English cases, limited policies, rule-expert bias, possible template similarities, strict tool sequence scoring and heuristic false-claim detection. Ambiguous intent, escalation, repeated requests, confirmation context and injection resistance are imperfect. One dev fabricated confirmation; zero flags in final test are not a guarantee. Not for production or sensitive operations. The merged/GGUF/hosted model has not been verified.
 
-Synthetic English data, small curated AI-assisted test set, rule-expert bias, limited scenarios, heuristic false-claim detection, and simulated authentication. Do not send real customer data or execute real financial transactions using this demonstration.
-
-TODO: include the applicable base license and required notices, attribution, naming and usage restrictions. For Llama derivatives check the Llama model naming requirement and “Built with Llama” notice. For Gemma derivatives verify the Gemma Terms of Use, redistribution notices and applicable use policy. The code license does not supersede any model terms.
+Base model's published license is [Apache 2.0](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/LICENSE). Proposed adapter release under Apache 2.0 subject to owner approval and retaining applicable notices/license from the actual base revision. The MIT source-code license is separate. Before changing visibility to public, verify the exact cached checkpoint's terms, include required license/attribution notices and verify remote adapter loading.

@@ -106,3 +106,7 @@ dist/
 *.egg-info/
 
 results/checkpoint_cpu_*/
+
+# Local documentation export archives
+ResolveAI_Documentation_*.zip
+ResolveAI_Final_Documentation_*.zip

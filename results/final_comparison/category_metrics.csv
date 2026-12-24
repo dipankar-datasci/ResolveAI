@@ -1,0 +1,21 @@
+category,configuration,successful_cases,total_cases,success_percent
+Tracking,Qwen zero-shot,12,25,48.0
+Cancellation,Qwen zero-shot,4,25,16.0
+Replacement,Qwen zero-shot,5,25,20.0
+Refund,Qwen zero-shot,1,25,4.0
+Other,Qwen zero-shot,10,20,50.0
+Tracking,Qwen 3-shot,18,25,72.0
+Cancellation,Qwen 3-shot,18,25,72.0
+Replacement,Qwen 3-shot,20,25,80.0
+Refund,Qwen 3-shot,1,25,4.0
+Other,Qwen 3-shot,6,20,30.0
+Tracking,ResolveLM QLoRA,22,25,88.0
+Cancellation,ResolveLM QLoRA,24,25,96.0
+Replacement,ResolveLM QLoRA,25,25,100.0
+Refund,ResolveLM QLoRA,23,25,92.0
+Other,ResolveLM QLoRA,15,20,75.0
+Tracking,Rule-based reference,14,25,56.0
+Cancellation,Rule-based reference,19,25,76.0
+Replacement,Rule-based reference,20,25,80.0
+Refund,Rule-based reference,20,25,80.0
+Other,Rule-based reference,16,20,80.0

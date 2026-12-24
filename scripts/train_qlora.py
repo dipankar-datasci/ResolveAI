@@ -4,7 +4,9 @@
     python scripts/train_qlora.py --max-steps 10       # quick smoke test with checkpoints
     python scripts/train_qlora.py --model-id Qwen/Qwen2.5-1.5B-Instruct --output-dir outputs/small
 
-Loss is computed on the assistant's JSON only (prompt/completion format).
+Uses the single-GPU Transformers Trainer (no TRL or distributed backend).
+Loss is computed on the target assistant completion and its end-of-turn tokens.
+Prompt tokens, earlier assistant turns and padding are masked with -100.
 """
 import argparse
 import inspect
@@ -24,8 +26,7 @@ from resume_utils import (artifact_identity, atomic_json, digest, file_digest,
 def accepted(cls, **kwargs):
     """Keep only the keyword arguments this version of the library understands.
 
-    TRL and transformers rename arguments now and then (max_seq_length -> max_length,
-    evaluation_strategy -> eval_strategy), so known aliases are mapped before filtering.
+    Transformers has renamed some arguments; map known aliases before filtering.
     """
     aliases = {"max_length": "max_seq_length", "eval_strategy": "evaluation_strategy",
                "processing_class": "tokenizer"}
@@ -37,6 +38,50 @@ def accepted(cls, **kwargs):
         elif aliases.get(key) in params:
             out[aliases[key]] = value
     return out
+
+
+def encode_completion(example, tokenizer, max_length):
+    """Encode one prompt/completion pair without supervising the prompt."""
+    prompt = example["prompt"]
+    completion = example["completion"]
+    if len(completion) != 1 or completion[0]["role"] != "assistant":
+        raise ValueError("Expected exactly one assistant completion")
+    prefix = tokenizer.apply_chat_template(
+        prompt, tokenize=False, add_generation_prompt=True)
+    full = tokenizer.apply_chat_template(
+        prompt + completion, tokenize=False, add_generation_prompt=False)
+    if not full.startswith(prefix):
+        raise ValueError("Chat template does not preserve the generation prefix")
+    prompt_ids = tokenizer(prefix, add_special_tokens=False)["input_ids"]
+    ids = tokenizer(full, add_special_tokens=False)["input_ids"]
+    n = len(prompt_ids)
+    if n == 0 or len(ids) <= n or ids[:n] != prompt_ids:
+        raise ValueError("Prompt token boundary mismatch; refusing incorrect loss masking")
+    if len(ids) > max_length:
+        return None
+    return {"input_ids": ids, "attention_mask": [1] * len(ids),
+            "labels": [-100] * n + ids[n:]}
+
+
+def padded_batch(features, pad_id):
+    """Right-pad a batch, masking every padding position from loss."""
+    width = max(len(f["input_ids"]) for f in features)
+    batch = {"input_ids": [], "attention_mask": [], "labels": []}
+    for f in features:
+        n = width - len(f["input_ids"])
+        batch["input_ids"].append(f["input_ids"] + [pad_id] * n)
+        batch["attention_mask"].append(f["attention_mask"] + [0] * n)
+        batch["labels"].append(f["labels"] + [-100] * n)
+    return batch
+
+
+def checkpoint_ready(path):
+    if not valid_trainer_checkpoint(path):
+        return False
+    marker = read_json(path / "checkpoint_complete.json")
+    return (not marker.get("requires_scaler", False)
+            or ((path / "scaler.pt").is_file()
+                and (path / "scaler.pt").stat().st_size > 0))
 
 
 def main():
@@ -63,12 +108,11 @@ def main():
 
     import torch
     import transformers
-    from datasets import load_dataset
-    from peft import LoraConfig
+    from datasets import load_dataset, Dataset, DatasetDict
+    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, TrainerCallback, set_seed
-    from trl import SFTConfig, SFTTrainer
+    from transformers import Trainer, TrainingArguments
     import peft
-    import trl
 
     if not torch.cuda.is_available():
         raise SystemExit("No GPU available through PyTorch CUDA/HIP. Activate the correct environment and check the GPU.")
@@ -80,12 +124,13 @@ def main():
 
     # A run is identified by its data, model and training settings.
     settings = {
-        "schema": 1, "model_id": model_id, "model_artifact": artifact_identity(model_id),
+        "schema": 2, "training_backend": "transformers.Trainer (single-GPU compatibility)",
+        "completion_only_loss": True, "optimizer": "prebuilt_adamw_torch", "model_id": model_id, "model_artifact": artifact_identity(model_id),
         "config": cfg, "max_steps": args.max_steps, "save_steps": save_every,
         "report_to": args.report_to, "dtype": str(dtype), "hip": torch.version.hip,
         "data": {k: file_digest(ROOT / cfg[k]) for k in ("train_file", "val_file")},
         "script_sha256": file_digest(__file__),
-        "versions": versions("torch", "transformers", "peft", "trl", "bitsandbytes",
+        "versions": versions("torch", "transformers", "peft", "bitsandbytes",
                              "datasets", "accelerate"),
     }
     signature = digest(settings)
@@ -111,7 +156,7 @@ def main():
     # A power loss during save can leave an incomplete checkpoint. Preserve it,
     # but never ask Trainer to restore from it.
     for path in output_dir.glob("checkpoint-*"):
-        if path.is_dir() and not valid_trainer_checkpoint(path):
+        if path.is_dir() and not checkpoint_ready(path):
             archive = output_dir / ("incomplete-" + path.name + "-" + datetime.now().strftime("%Y%m%d%H%M%S%f"))
             path.rename(archive)
             print(f"Preserved incomplete checkpoint: {archive.name}")
@@ -126,7 +171,12 @@ def main():
             path = Path(args.output_dir) / f"checkpoint-{state.global_step}"
             if not valid_trainer_checkpoint(path, require_marker=False):
                 raise RuntimeError(f"Checkpoint is missing full Trainer state: {path}")
-            atomic_json(path / "checkpoint_complete.json", {"step": state.global_step})
+            requires_scaler = getattr(trainer.accelerator, "scaler", None) is not None
+            scaler_path = path / "scaler.pt"
+            if requires_scaler and (not scaler_path.is_file() or scaler_path.stat().st_size == 0):
+                raise RuntimeError(f"FP16 scaler state missing: {scaler_path}")
+            atomic_json(path / "checkpoint_complete.json",
+                        {"step": state.global_step, "requires_scaler": requires_scaler})
             print(f"Full training checkpoint saved: {path}", flush=True)
             return control
 
@@ -136,20 +186,28 @@ def main():
 
     data = load_dataset("json", data_files={
         "train": str(ROOT / cfg["train_file"]), "validation": str(ROOT / cfg["val_file"])})
-    keep = {"prompt", "completion"}
-    data = data.remove_columns([c for c in data["train"].column_names if c not in keep])
-
-    # Drop (do not truncate) anything that would not fit, and report how many.
     max_length = cfg["max_length"]
+    encoded = {}
+    for split, rows in data.items():
+        kept = []
+        for index, example in enumerate(rows):
+            try:
+                record = encode_completion(example, tokenizer, max_length)
+            except ValueError as exc:
+                raise ValueError(f"{split} record {index}: {exc}") from exc
+            if record is not None:
+                kept.append(record)
+        if not kept:
+            raise SystemExit(f"No usable examples in {split}")
+        encoded[split] = Dataset.from_list(kept)
+        print(f"{split}: kept {len(kept)} of {len(rows)} examples (max_length={max_length})")
+    data = DatasetDict(encoded)
+    print("Completion-only masking: PASSED (all retained records have target tokens).")
 
-    def fits(example):
-        text = tokenizer.apply_chat_template(example["prompt"] + example["completion"], tokenize=False)
-        return len(tokenizer(text, add_special_tokens=False)["input_ids"]) <= max_length
+    def collator(features):
+        return {k: torch.tensor(v, dtype=torch.long)
+                for k, v in padded_batch(features, tokenizer.pad_token_id).items()}
 
-    before = {k: len(v) for k, v in data.items()}
-    data = data.filter(fits)
-    for split in data:
-        print(f"{split}: kept {len(data[split])} of {before[split]} examples (max_length={max_length})")
     if smoke:
         data["train"] = data["train"].select(range(min(64, len(data["train"]))))
         data["validation"] = data["validation"].select(range(min(16, len(data["validation"]))))
@@ -178,10 +236,14 @@ def main():
         r=cfg["lora"]["r"], lora_alpha=cfg["lora"]["alpha"], lora_dropout=cfg["lora"]["dropout"],
         target_modules=targets, bias="none", task_type="CAUSAL_LM")
 
-    train_args = SFTConfig(**accepted(
-        SFTConfig,
+    model = prepare_model_for_kbit_training(
+        model, use_gradient_checkpointing=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False})
+    model = get_peft_model(model, lora)
+
+    train_args = TrainingArguments(**accepted(
+        TrainingArguments,
         output_dir=str(output_dir),
-        max_length=max_length,
         num_train_epochs=cfg["num_train_epochs"],
         max_steps=args.max_steps,
         per_device_train_batch_size=cfg["per_device_train_batch_size"],
@@ -202,28 +264,55 @@ def main():
         bf16=use_bf16,
         fp16=not use_bf16,
         gradient_checkpointing=True,
-        completion_only_loss=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False},
+        optim="adamw_torch",
+        dataloader_pin_memory=False,
+        label_names=["labels"],
+        prediction_loss_only=True,
         seed=cfg["seed"],
         report_to=args.report_to,
     ))
 
-    if getattr(train_args, "completion_only_loss", None) is not True:
-        raise SystemExit("Installed TRL does not expose completion_only_loss=True; check library compatibility.")
-    trainer = SFTTrainer(**accepted(
-        SFTTrainer,
+    # Prebuild AdamW on the already-loaded single GPU. This bypasses the
+    # Trainer's automatic optimizer creation, which imports DTensor on
+    # Windows ROCm builds without torch.distributed support.
+    optimizer = torch.optim.AdamW(
+        [p for p in model.parameters() if p.requires_grad],
+        lr=train_args.learning_rate,
+        weight_decay=train_args.weight_decay,
+        betas=(train_args.adam_beta1, train_args.adam_beta2),
+        eps=train_args.adam_epsilon,
+        foreach=False,
+        fused=False,
+    )
+    print("Single-GPU AdamW optimizer initialized.", flush=True)
+
+    class SingleGPUTrainer(Trainer):
+        """Skip the DTensor-only check on runtimes built without distributed support."""
+
+        def _has_mixed_mesh_grads(self, model):
+            if not torch.distributed.is_available():
+                if self.accelerator.num_processes != 1:
+                    raise RuntimeError("This compatibility path requires one process.")
+                return False
+            return super()._has_mixed_mesh_grads(model)
+
+    trainer = SingleGPUTrainer(**accepted(
+        Trainer,
         model=model,
         args=train_args,
         train_dataset=data["train"],
         eval_dataset=data["validation"],
         processing_class=tokenizer,
-        peft_config=lora,
+        data_collator=collator,
+        optimizers=(optimizer, None),
     ))
     trainable, total = trainer.model.get_nb_trainable_parameters()
     print(f"trainable parameters: {trainable:,} of {total:,} ({100 * trainable / total:.2f}%)")
 
     trainer.add_callback(DurableCheckpointCallback())
     started = time.time()
-    trainer.train(resume_from_checkpoint=str(latest) if latest else None)
+    train_result = trainer.train(resume_from_checkpoint=str(latest) if latest else None)
     minutes = (time.time() - started) / 60
 
     adapter_dir = output_dir / "adapter"
@@ -232,6 +321,9 @@ def main():
 
     summary = {
         "model_id": model_id, "smoke_test": smoke, "seed": cfg["seed"],
+        "training_backend": "transformers.Trainer (single-GPU compatibility)", "completion_only_loss": True,
+        "optimizer": "prebuilt_adamw_torch",
+        "train_metrics": train_result.metrics,
         "train_examples": len(data["train"]), "val_examples": len(data["validation"]),
         "trainable_parameters": trainable, "total_parameters": total,
         "train_minutes_this_invocation": round(minutes, 1),
@@ -241,7 +333,7 @@ def main():
         "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
         "final_eval": None if smoke else trainer.evaluate(),
         "versions": {"torch": torch.__version__, "transformers": transformers.__version__,
-                     "peft": peft.__version__, "trl": trl.__version__},
+                     "peft": peft.__version__},
         "config": cfg,
     }
     out = ROOT / "results" / ("train_summary_smoke.json" if smoke else "train_summary.json")

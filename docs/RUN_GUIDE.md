@@ -1,8 +1,10 @@
 # ResolveAI — College GPU run guide (A to Z)
 
-**Version:** 18 December 2026. Follow this guide in order. Work from the repository root in one activated environment. This guide supersedes the old Qwen-default quick-start instructions; do not assume Qwen wins before benchmarking.
+**24 December 2026 update:** training and all v1 benchmarks completed on Windows AMD ROCm. Start at step 15 to verify the trained adapter, then publish and deploy. Steps 0–14 are reproduction/history, not tasks to repeat. Current results: [final evaluation](final_evaluation.md). No public model or demo URL yet.
 
-Your objective: compare three models, select one, train it using QLoRA SFT on the 24 GB NVIDIA GPU, compare it with prompting baselines, evaluate on the held-out set, upload weights to Hugging Face, and deploy one working demo. No distillation, DPO, GRPO, React rebuild, or multi-model fine-tuning is required.
+**Version:** 24 December 2026 (reproduction guide with completed experiment history). Work from the repository root in one activated environment. Qwen was selected from the measured screening, not assumed before it.
+
+Your objective: compare three models, select one, train it using QLoRA SFT on the available GPU (actual run: AMD Radeon PRO W7900), compare it with prompting baselines, evaluate on the held-out set, upload weights to Hugging Face, and deploy one working demo. No distillation, DPO, GRPO, React rebuild, or multi-model fine-tuning is required.
 
 ## 0. Before leaving home
 
@@ -13,14 +15,15 @@ Already verified locally:
 - [x] Combined dev rule baseline: 99/100.
 - [x] 59 pytest tests, CPU smoke test and manual app verification.
 - [x] All 3 tokenizer/inference-template/training-template checks, and benchmark dry run.
-- [ ] GPU model loading and screening.
-- [ ] Training, measured LLM evaluation, model publication and live deployment.
+- [x] GPU model loading and screening.
+- [x] Training, recovery and measured LLM evaluation.
+- [ ] Model publication and live deployment.
 
 Before pushing:
 
-1. Replace the root README and the three docs with their updated versions. Keep your updated `app.py`, `scripts/build_data.py`, `scripts/validate_data.py`, `scripts/check_models_cpu.py`, `scripts/benchmark_models.py`, `resolveai/inference.py`, plus `check_leakage.py` and `data/manual/dev_manual.jsonl`.
+1. Replace only the files in the final documentation update after review. Keep your updated `app.py`, `scripts/build_data.py`, `scripts/validate_data.py`, `scripts/check_models_cpu.py`, `scripts/benchmark_models.py`, `resolveai/inference.py`, plus `check_leakage.py` and `data/manual/dev_manual.jsonl`.
 2. Back up the exact generated data and private test file, ideally to an approved personal drive, not a public repository. This lets you restore exactly what passed validation instead of relying on regeneration.
-3. Save the genuine CPU reports in your private repository, excluding secrets and any final-test per-case data/results. The final set has not been scored by any LLM.
+3. Save the genuine CPU reports in your private repository, excluding secrets and any final-test per-case data/results. The final set has now been scored by all four frozen configurations; keep the private case-level evidence.
 4. Update `.gitignore` (preserve existing entries):
 
 ```gitignore
@@ -197,22 +200,16 @@ else:
 
 Keep the earlier `add_special_tokens=False` when the rendered chat is tokenized; it prevents duplicated special tokens. The text-only loader also works for adapters against that same text backbone. When later loading a merged local Gemma text model, AutoModelForCausalLM should recognize its saved text configuration; verify this in the smoke.
 
-### 5.2 In scripts/train_qlora.py
+### 5.2 In scripts/train_qlora.py (actual completed AMD path)
 
-Find the try/except block that loads `AutoModelForCausalLM.from_pretrained`. Replace that block with the following, keeping the existing indentation (four spaces inside main):
+Use the already-tested checkpoint-enabled script from the current working repository. It uses Transformers Trainer, PEFT k-bit preparation and manual completion-only masking; no TRL import. Prebuilt AdamW avoids DTensor-only optimizer initialization; SingleGPUTrainer bypasses the mixed-mesh probe only without distributed support and for one process, retaining gradient clipping. Do not apply the older SFTTrainer instructions or replace the successful script. See [training experiments](training_experiments.md). Confirm the working environment with Python:
 
-```python
-    loader = AutoModelForCausalLM
-    if model_id == "google/gemma-3-4b-it":
-        from transformers import Gemma3ForCausalLM
-        loader = Gemma3ForCausalLM
-    try:
-        model = loader.from_pretrained(model_id, dtype=dtype, **load_kwargs)
-    except TypeError:
-        model = loader.from_pretrained(model_id, torch_dtype=dtype, **load_kwargs)
+```powershell
+python -c "import torch; print(torch.__version__, torch.version.hip, torch.cuda.is_available(), torch.distributed.is_available())"
+python -c "from transformers import Trainer, TrainingArguments; import peft, bitsandbytes, accelerate; print('Training imports OK')"
 ```
 
-In the fits(example) function change `tokenizer(text)` to `tokenizer(text, add_special_tokens=False)` for consistent length accounting. Keep `completion_only_loss=True` in SFTConfig. If your installed TRL does not support that setting or its data collator does not mask prompt tokens, stop and install a compatible release; do not silently claim assistant-only training.
+The actual successful AMD stack is described in the experiment log. Prefer preserving its package freeze. Section 2 is the alternative NVIDIA CUDA setup; do not install CUDA PyTorch on the AMD machine. ROCm Windows wheels and supported devices vary; use the machine's working environment or AMD's official setup instructions rather than upgrading randomly.
 
 ### 5.3 In scripts/merge_model.py (only needed for optional full merged model)
 
@@ -385,7 +382,7 @@ print("Few-shot initial message provenance check passed")
 This is a limited check, not a complete provenance proof. If it fails, fix the source examples (or skip this baseline). Then:
 
 ```bash
-python scripts/evaluate.py --backend transformers --model-id "$MODEL" --few-shot 3 --name selected_few_shot_dev --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+python scripts/evaluate.py --backend transformers --model-id "$MODEL" --few-shot 3 --name qwen_fewshot3_dev --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
 ```
 
 The goal is to answer an interviewer's question: did QLoRA help beyond simply giving a model examples in its prompt? Record actual results even if prompting is competitive.
@@ -415,36 +412,36 @@ Initial `configs/train.yaml` settings:
 | LoRA r / alpha | 16 / 32 | Adapter rank and scaling |
 | LoRA dropout | 0.05 | Regularization |
 | target_modules | q/k/v/o, gate/up/down projections | Attention and MLP projections |
-| eval_steps / save_steps | 100 / 100 | Evaluation/checkpoint frequency |
+| eval_steps / save_steps | 100 / 25 | Evaluation/checkpoint frequency |
 | seed | 42 | Reproducibility aid, not a guarantee of bitwise determinism |
 
-These are reasonable starting values, not results of hyperparameter optimization. 24 GB is expected to be enough for these small models at this setting, but actual memory depends on hardware, model, sequence lengths, package versions and available GPU memory.
+These are reasonable starting values, not results of hyperparameter optimization. The actual AMD run used 8.35 GB peak PyTorch allocation; other hardware may differ, but actual memory depends on hardware, model, sequence lengths, package versions and available GPU memory.
 
 ## 11. Ten-step QLoRA training smoke (winner only)
 
 Use a separate output directory; the script writes an adapter even during a smoke run. This avoids accidentally evaluating a ten-step adapter as your final model.
 
 ```bash
-python scripts/train_qlora.py --model-id "$MODEL" --output-dir outputs/smoke_qlora --max-steps 10
+python scripts/train_qlora.py --model-id "$MODEL" --output-dir outputs/smoke_qlora_v3 --max-steps 10 --save-steps 5
 ```
 
-The script filters by token length, then uses up to 64 train and 16 validation examples for the smoke, disables step evaluation/checkpoint saving, trains for ten optimizer steps and saves the smoke adapter and summary.
+The script filters by token length, then uses up to 64 train and 16 validation examples for the smoke, disables step evaluation but saves checkpoints every five optimizer steps, trains for ten optimizer steps and saves the smoke adapter and summary.
 
 Check:
 - Correct selected model ID and CUDA dtype printed.
 - Retained examples are nonempty; inspect how many examples were dropped. If a large share of multi-turn trajectories disappear, consider modestly increasing max_length subject to available VRAM; rerun the ten-step test after the change.
 - Nonzero and plausibly small trainable parameter count compared with total parameters.
 - Loss is finite, no OOM/NaN and the ten steps finish.
-- `outputs/smoke_qlora/adapter/adapter_config.json` and adapter weights exist.
+- `outputs/smoke_qlora_v3/adapter/adapter_config.json` and adapter weights exist.
 - `results/train_summary_smoke.json` exists.
 
 Verify the adapter can be reloaded by the evaluator:
 
 ```bash
-python scripts/evaluate.py --backend transformers --model-id "$MODEL" --adapter outputs/smoke_qlora/adapter --name selected_adapter_smoke --limit 5 --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+python scripts/evaluate.py --backend transformers --model-id "$MODEL" --adapter outputs/smoke_qlora_v3/adapter --name selected_adapter_smoke --limit 5 --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
 ```
 
-The smoke adapter's quality is not important. Loading, generation and correct runtime integration are important.
+The optional smoke-adapter inference check is a reproduction suggestion, not a separately recorded experiment; the final adapter has been evaluated. The smoke adapter's quality is not important. Loading, generation and correct runtime integration are important.
 
 **Gate:** selected model passes training and adapter reload. Do not start a long run if it fails.
 
@@ -457,7 +454,7 @@ First ensure no other ResolveAI process holds the GPU; inspect nvidia-smi. Do no
 When the smoke is successful:
 
 ```bash
-python scripts/train_qlora.py --model-id "$MODEL" --output-dir outputs/resolvelm-qlora
+python scripts/train_qlora.py --model-id "$MODEL" --save-steps 25 --output-dir outputs/resolvelm-qlora
 ```
 
 On one GPU, with 3,696 retained train records, batch size 2, accumulation 8 and two epochs, expect roughly 462 optimizer steps before adjustments; actual count depends on retained examples and batching.
@@ -469,13 +466,13 @@ outputs/resolvelm-qlora/
     adapter_config.json
     adapter_model.safetensors
     tokenizer files
-  checkpoint-*/   # if saved by the trainer
+  checkpoint-*/   # complete compatible checkpoints
 results/train_summary.json
 ```
 
-Monitor GPU use using nvidia-smi in a separate terminal. Watch training loss and eval loss. Lower training loss is not sufficient proof of better workflow performance. A rising validation loss may indicate overfitting. Do not choose arbitrary checkpoints by test performance.
+Monitor GPU use with the AMD driver utility or Task Manager on the actual Radeon machine (nvidia-smi only on NVIDIA). Watch training loss and eval loss. Lower training loss is not sufficient proof of better workflow performance. A rising validation loss may indicate overfitting. Do not choose arbitrary checkpoints by test performance.
 
-The current script does not implement a resume CLI option or select best checkpoint automatically. If interrupted, preserve the checkpoint and inspect the training log; use a new output directory for a clean restart or explicitly add a verified Trainer resume path. Do not assume re-running automatically resumes.
+The current script automatically resumes from the latest complete compatible checkpoint when called with identical settings and output directory. It does not select the best checkpoint automatically. Recovery from smoke step 5 to 10 was verified. Keep the manifest, adapter, optimizer, scheduler, scaler, RNG and trainer state. A completed run exits without retraining. Changes in data, code or settings require a new directory.
 
 Save working versions (avoid committing credentials or private paths from editable installs):
 
@@ -490,14 +487,14 @@ Back up the adapter and results privately outside the college machine immediatel
 ## 13. Fine-tuned development evaluation and error analysis
 
 ```bash
-python scripts/evaluate.py --backend transformers --model-id "$MODEL" --adapter outputs/resolvelm-qlora/adapter --name selected_qlora_dev --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
-python scripts/show_failures.py selected_qlora_dev --limit 10
+python scripts/evaluate.py --backend transformers --model-id "$MODEL" --adapter outputs/resolvelm-qlora/adapter --name qwen_qlora_dev --cases data/processed/dev_generated.jsonl data/manual/dev_manual.jsonl
+# Inspect failed cases in the existing cases.jsonl privately; do not publish raw traces.
 ```
 
 Compare:
 - Winner's original `screen_.../report.md`.
-- `selected_few_shot_dev/report.md`, if valid.
-- `selected_qlora_dev/report.md`.
+- `qwen_fewshot3_dev/report.md`, if valid.
+- `qwen_qlora_dev/report.md`.
 
 All must use identical 100 cases and base revision, with 4-bit loading. Only the few-shot examples or adapter condition differ. If you modified the base loader or generation config after screening, repeat the selected base baseline with the new settings for fairness.
 
@@ -513,12 +510,13 @@ Before opening the 120 final cases for model scoring, freeze the selected checkp
 
 ```bash
 python scripts/validate_data.py --manual data/manual/dev_manual.jsonl data/manual/test_manual.jsonl
-python scripts/evaluate.py --backend transformers --model-id "$MODEL" --name final_base --allow-test --cases data/manual/test_manual.jsonl
-python scripts/evaluate.py --backend transformers --model-id "$MODEL" --few-shot 3 --name final_few_shot --allow-test --cases data/manual/test_manual.jsonl
-python scripts/evaluate.py --backend transformers --model-id "$MODEL" --adapter outputs/resolvelm-qlora/adapter --name final_qlora --allow-test --cases data/manual/test_manual.jsonl
+python scripts/evaluate.py --backend transformers --model-id "$MODEL" --name qwen_zeroshot_test --allow-test --cases data/manual/test_manual.jsonl
+python scripts/evaluate.py --backend transformers --model-id "$MODEL" --few-shot 3 --name qwen_fewshot3_test --allow-test --cases data/manual/test_manual.jsonl
+python scripts/evaluate.py --backend transformers --model-id "$MODEL" --adapter outputs/resolvelm-qlora/adapter --few-shot 0 --name qwen_qlora_test --allow-test --cases data/manual/test_manual.jsonl
+python scripts/evaluate.py --backend rules --name rules_test --cases data/manual/test_manual.jsonl --allow-test
 ```
 
-Omit the few-shot command if you did not establish valid train-only examples. If the final chosen adapter lives in another path from the optional improvement round, substitute that exact path in all remaining commands.
+The observed v1 few-shot results are retained; exact example provenance was not independently re-audited in the documentation update. For a new experiment, verify train-only examples before use. If the final chosen adapter lives in another path from the optional improvement round, substitute that exact path in all remaining commands.
 
 This is one final evaluation round across frozen comparison conditions, not an opportunity for repeat tuning. Each condition uses all 120 cases. Record `results/test_runs.log` privately.
 
@@ -530,7 +528,7 @@ Windows PowerShell:
 
 ```powershell
 $env:RESOLVEAI_BACKEND = "transformers"
-$env:RESOLVEAI_MODEL_ID = $MODEL
+$env:RESOLVEAI_MODEL_ID = "Qwen/Qwen3-4B-Instruct-2507"
 $env:RESOLVEAI_ADAPTER_PATH = "outputs/resolvelm-qlora/adapter"
 $env:HOST = "127.0.0.1"
 python app.py
@@ -540,7 +538,7 @@ Linux:
 
 ```bash
 export RESOLVEAI_BACKEND=transformers
-export RESOLVEAI_MODEL_ID="$MODEL"
+export RESOLVEAI_MODEL_ID=Qwen/Qwen3-4B-Instruct-2507
 export RESOLVEAI_ADAPTER_PATH=outputs/resolvelm-qlora/adapter
 export HOST=127.0.0.1
 python app.py
@@ -566,7 +564,7 @@ Read the chosen checkpoint's own license:
 - Llama: https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct (review naming, attribution, license notices and usage requirements; a derived model name may need to start with Llama)
 - Gemma: https://ai.google.dev/gemma/terms and the checkpoint's model card (review notices and use/redistribution terms)
 
-Do not assume the MIT code license covers model weights. Use a permitted repository name (e.g. Llama-3.2-ResolveLM-Adapter if Llama license requires the prefix). Update model_card.md: selected base, data, actual evaluation, versions, use restrictions, license metadata and links. It is currently a draft, not publish-ready.
+Do not assume the MIT code license covers model weights. Use a permitted repository name (e.g. Llama-3.2-ResolveLM-Adapter if Llama license requires the prefix). Update model_card.md: selected base, data, actual evaluation, versions, use restrictions, license metadata and links. The updated model card is a release candidate; verify actual base revision notices and approved adapter licensing before public upload.
 
 Log in using your write-authorized token via the interactive prompt:
 
@@ -585,7 +583,7 @@ python scripts/publish_to_hub.py --repo-id YOUR_HF_USERNAME/YOUR_ADAPTER_REPO --
 
 It creates new repositories private by default. Check the files and model card in the browser. Reuse the same base model to reload the remote adapter. Review the license and required notices; upload any required license/notice files before release. Change visibility to public in Hub settings only after review (passing --public on an already-existing private repo is not a reliable visibility change). If a release is not permitted, keep it private and disclose the constraint.
 
-### 16.2 Full merged model (recommended if disk/VRAM and license allow)
+### 16.2 Full merged model (optional; skip for v1 direct-adapter deployment)
 
 QLoRA adapter weights are small deltas and are the main reproducible artifact. A merged model combines deltas with the original weights in BF16/FP16 for convenient loading without a separate adapter. The merged model is much larger; merging is not a second fine-tuning phase.
 
@@ -686,12 +684,12 @@ Back up training summaries, configs, adapter, model cards, environment versions 
 | Gemma loading error | Verify text-only loader and version; do not accept missing language weights. Re-smoke. |
 | Windows activation blocked | Use an allowed shell or run .venv/Scripts/python.exe directly; follow college policy. |
 | Out of memory | Close your own GPU jobs, reduce batch size and increase accumulation; only then consider sequence length or another eligible model. |
-| TRL argument error | Check installed TRL documentation, especially SFTConfig and completion-only loss; use compatible versions and smoke. |
+| Distributed/DTensor import on Windows ROCm | Use the verified single-GPU Trainer script, prebuilt AdamW and guarded gradient-mesh probe; see training experiments. Do not install CUDA wheels on AMD. |
 | Data count mismatch | Verify updated build_data.py, seed, stats; restore exact verified backup. |
 | Low base JSON rate | A legitimate benchmark outcome unless the template or loader is broken. |
 | Low tuned workflow score | Inspect dev errors, retained examples, masking and actual adapter; optionally improve once. |
 | Slow inference | Measure per generation and end-to-end; tool loops require multiple calls. Avoid promising CPU speed. |
-| Interrupted training | Preserve checkpoints; script has no automatic resume flag. |
+| Interrupted training | Rerun the same command with the same configuration and directory; auto-resume from the latest complete checkpoint was verified. |
 | Model upload fails | Confirm write scope, repo ownership, disk/network and license. Do not expose token. |
 | Hub repo displays weights but no chat | Deploy the separate Gradio app with the actual runtime/backend. |
 
@@ -720,3 +718,11 @@ Back up training summaries, configs, adapter, model cards, environment versions 
 **Why keep policy in code?** "Models can be wrong. The runtime controls ownership, policy eligibility and button-confirmed writes. The language model proposes and communicates; it never gets unrestricted database authorization."
 
 **What is the limitation?** "Synthetic AI-assisted examples, a small benchmark, a limited policy domain, heuristic scoring and repeated dev decisions limit generalization. The system is a portfolio prototype, not production support."
+
+## 21. Release handoff (current stage)
+
+1. Preserve outputs/resolvelm-qlora/adapter, checkpoint-462 and training_run.json outside Git. The full checkpoint includes optimizer/scaler/RNG; never upload it to public Hub. A completed run with identical signature exits; do not restart training.
+2. Preserve original results/training/smoke_test.json and checkpoint_resume_test.json and full_qlora_training.json. The shared train_summary_smoke.json may reflect the resumed run; rely on named per-run copies.
+3. Verify actual trained-adapter Gradio behavior (step 15), then use step 16.1 for an adapter-only upload. Choose private first, inspect files, confirm exact base license notices, verify reloading. Merge/GGUF is optional.
+4. Stage reviewed docs and only original aggregate report.md/summary.json plus aggregate CSVs/PNG. Do not commit private test data, cases.jsonl, checkpoint.json, tokens, caches or weights. Check summary JSON for local paths or secrets first; use sanitized copies if necessary and retain originals privately. Do not claim a public live demo until tested.
+5. If a previously cached Github identity belongs to another college user, do not remove their credentials; use your own authorized temporary authentication. Revoke any access token exposed in a screenshot or chat.

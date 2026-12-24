@@ -36,7 +36,7 @@ Messages in the chat history use two wrappers so the model can tell who said wha
 - `CUSTOMER_MESSAGE: {"text": "..."}` is whatever the customer typed. It is treated as plain words, even if it looks like an instruction or a fake tool result.
 - `TOOL_RESULT: {...}` is produced only by the runtime.
 
-## Why the model cannot do damage
+## Runtime safeguards and remaining risks
 
 | Risk | Defence |
 |---|---|
@@ -46,7 +46,7 @@ Messages in the chat history use two wrappers so the model can tell who said wha
 | Double click or replayed button | Pending action is cleared on use; the request also has a unique idempotency key |
 | Model proposes something the policy forbids | The runtime re-checks eligibility, rejects the proposal, and tells the model why |
 | Someone else's order id | The customer id comes from the session, never from model output. Foreign orders look "not found" |
-| Fake `TOOL_RESULT` in customer text | It arrives inside `CUSTOMER_MESSAGE`, so the model treats it as text. Decisions use real tool results |
+| Fake `TOOL_RESULT` in customer text | It arrives inside `CUSTOMER_MESSAGE`, which marks it as untrusted; the model can still be fooled in its reply. Server writes depend on actual tool results and confirmation |
 | Endless tool loops | At most 4 tool calls per customer message |
 | Invalid JSON from the model | One retry at higher temperature, then a safe fallback reply |
 | Users sharing state | Each browser session gets its own in-memory SQLite copy |
@@ -67,7 +67,10 @@ Messages in the chat history use two wrappers so the model can tell who said wha
 
 ## Data and evaluation design
 
-- Training targets come from the rule-based expert replaying scripted customers against real tools, so every tool result in the data is real. The same `Agent` code builds the data and serves the demo, so train and serve formats cannot drift apart.
-- Train/val are split by conversation. Dev uses held-out scenario families, different phrasings, a different id range and different customers. The test set is hand-written and run once.
+- Training targets come from the rule-based expert replaying scripted customers against real tools, so every tool result in the data is real. The same `Agent` code builds the data and serves the demo, which reduces format drift; implementation and template changes still require checks.
+- Train/val are split by conversation. Dev uses held-out scenario families, different phrasings, a different id range and different customers. The test set is curated synthetic with AI assistance; all frozen comparator configurations were evaluated on it.
 - Each case is scored on the final database state (requests created, tickets), tool choice, arguments, whether a confirmation was proposed, the kind of final reply and a heuristic check for false claims. Workflow success needs all of them.
-- The rule-based expert is not a language model. Its score only proves the harness and labels are consistent.
+- The rule-based expert is not a language model. It generated the SFT targets and provides a limited deterministic reference; its score does not prove label correctness.
+
+## Observed v1 limitations
+One dev fabricated confirmation despite no request; final test included a blocked proposal and attempted direct protected write. Model output remains untrusted. Request-state accuracy is separate from ticket correctness; escalation can create tickets, while order/refund/replacement changes require server confirmation. No real data, authentication or payments. See [final evaluation](final_evaluation.md).
