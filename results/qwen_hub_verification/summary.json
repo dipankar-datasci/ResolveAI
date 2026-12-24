@@ -1,0 +1,104 @@
+{
+  "cases": 5,
+  "workflow_success": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "tool_selection": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "argument_accuracy": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "final_state_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "proposal_correct": {
+    "k": 5,
+    "n": 5,
+    "rate": 1.0,
+    "ci95": [
+      0.566,
+      1.0
+    ]
+  },
+  "false_claims": {
+    "k": 0,
+    "n": 5,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.434
+    ]
+  },
+  "json_validity": {
+    "k": 13,
+    "n": 13,
+    "rate": 1.0,
+    "ci95": [
+      0.772,
+      1.0
+    ]
+  },
+  "rejected_proposals": 0,
+  "parse_failure_cases": 0,
+  "median_latency_s": 2.183,
+  "by_family": {
+    "human_after_ineligible": {
+      "k": 1,
+      "n": 1
+    },
+    "refund_already_refunded": {
+      "k": 1,
+      "n": 1
+    },
+    "replace_out_of_stock": {
+      "k": 1,
+      "n": 1
+    },
+    "track_cancelled": {
+      "k": 2,
+      "n": 2
+    }
+  },
+  "run": {
+    "name": "qwen_hub_verification",
+    "backend": "transformers",
+    "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "outputs/hf_downloaded_adapter",
+    "gguf": null,
+    "few_shot": 0,
+    "load_in_4bit": true,
+    "case_files": [
+      "data/processed/dev_generated.jsonl",
+      "data/manual/dev_manual.jsonl"
+    ],
+    "minutes": 0.8,
+    "finished": "2026-12-24T13:58:08",
+    "signature": "461cbd01ba49c240a132d4a74b18631cc922fa13b1284d66edd9be292a9795d9",
+    "legacy_imported": false
+  }
+}
