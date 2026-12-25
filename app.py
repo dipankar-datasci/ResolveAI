@@ -1,4 +1,4 @@
-"""ResolveAI support workspace. Same policies, tools and agent as the original demo."""
+"""ResolveAI support workspace with an account-scoped synthetic order dashboard."""
 import inspect
 import json
 import os
@@ -10,204 +10,145 @@ import gradio as gr
 
 from resolveai.agent import Agent
 from resolveai.inference import make_backend
-from resolveai.seed_db import DEMO_CUSTOMERS, open_demo_db
+from resolveai.sandbox import open_sandbox_db, list_customers, list_customer_orders
+from resolveai.sandbox_ui import order_dashboard, starter_messages, policy_reference
 
 BACKEND_KIND = os.getenv("RESOLVEAI_BACKEND", "rules")
 MAX_SESSIONS = 200
 agent = Agent(make_backend(BACKEND_KIND))
-base_db = open_demo_db()
+base_db = open_sandbox_db()
 sessions = OrderedDict()
 
-STARTERS = {
-    "CUS-001": [
-        "Where is my order ORD-1002?",
-        "Please cancel ORD-1001",
-        "My speaker arrived damaged, order ORD-1003",
-        "Can I get a replacement for ORD-1004?",
-    ],
-    "CUS-002": [
-        "I was charged twice for ORD-1011",
-        "Please refund my approved return ORD-1012",
-        "I want a refund for ORD-1013",
-        "Please cancel ORD-1015",
-    ],
-    "CUS-003": [
-        "Where is my order ORD-1021?",
-        "Please refund ORD-1023",
-        "Can you replace my damaged item ORD-1022?",
-        "I want to talk to a human agent",
-    ],
-}
-LABELS = [f"{cid} - {name}" for cid, name in DEMO_CUSTOMERS]
+ACCOUNTS = {row["customer_id"]: row["name"] for row in list_customers(base_db)}
+LABELS = [f"{cid} - {name}" for cid, name in ACCOUNTS.items()]
+LABEL_TO_ID = dict(zip(LABELS, ACCOUNTS))
+# All session-mutating UI callbacks use one queue group in this small demo.
+SESSION_QUEUE = dict(concurrency_id="resolveai_session", concurrency_limit=1)
 
 CSS = r"""
-:root, .dark, html[data-ra-theme="light"], html[data-ra-theme="light"] .gradio-container {
-  --ra-page: #eef2f7;
-  --ra-panel: #ffffff;
-  --ra-text: #14233b;
-  --ra-muted: #52647b;
-  --ra-line: #d3dce8;
-  --ra-soft: #f5f7fb;
-  --ra-accent: #234ea9;
-  --ra-accent-soft: #e8efff;
-  --ra-primary: #2855b5;
-  --ra-primary-hover: #1d4298;
-  --ra-ok: #12684d;
-  --ra-ok-bg: #e6f6ef;
-  --ra-warn: #8c4c08;
-  --ra-warn-bg: #fff3dd;
-  --ra-shadow: 0 12px 36px rgba(32,54,94,.075);
+:root, html[data-ra-theme="light"] {
+  --ra-page:#f5f6f7; --ra-panel:#fff; --ra-text:#172527; --ra-muted:#586a6c;
+  --ra-line:#dce3e2; --ra-soft:#f4f7f6; --ra-accent:#006b60; --ra-accent-soft:#e7f3ef;
+  --ra-primary:#007b6d; --ra-primary-hover:#00645a; --ra-ok:#17664a; --ra-ok-bg:#e5f4eb;
+  --ra-warn:#8a520b; --ra-warn-bg:#fff2dd; --ra-danger:#a03138; --ra-danger-bg:#fcecee;
+  --ra-header:#142725; --ra-header-text:#edf5f2;
 }
-.dark, html[data-ra-theme="dark"], html[data-ra-theme="dark"] .gradio-container {
-  --ra-page: #0d1524;
-  --ra-panel: #162236;
-  --ra-text: #f1f5fc;
-  --ra-muted: #bcc9dd;
-  --ra-line: #34455f;
-  --ra-soft: #1c2b42;
-  --ra-accent: #b6caff;
-  --ra-accent-soft: #263d68;
-  --ra-primary: #416ddb;
-  --ra-primary-hover: #527de8;
-  --ra-ok: #91e8be;
-  --ra-ok-bg: #193b30;
-  --ra-warn: #ffdb99;
-  --ra-warn-bg: #493823;
-  --ra-shadow: 0 12px 36px rgba(0,0,0,.17);
+html[data-ra-theme="dark"], .dark {
+  --ra-page:#101918; --ra-panel:#172322; --ra-text:#e5eeeb; --ra-muted:#9eb1ac;
+  --ra-line:#32423f; --ra-soft:#1b2a28; --ra-accent:#83d9c5; --ra-accent-soft:#203e38;
+  --ra-primary:#117c6e; --ra-primary-hover:#0d6e62; --ra-ok:#91e1b4; --ra-ok-bg:#234035;
+  --ra-warn:#f3c581; --ra-warn-bg:#49391e; --ra-danger:#f1a4a8; --ra-danger-bg:#472b30;
+  --ra-header:#0d1917; --ra-header-text:#edf5f2;
 }
-/* Explicit light selectors outrank any theme class applied by Gradio. */
-html[data-ra-theme="light"], html[data-ra-theme="light"] .gradio-container {
-  --ra-page:#eef2f7; --ra-panel:#ffffff; --ra-text:#14233b; --ra-muted:#52647b;
-  --ra-line:#d3dce8; --ra-soft:#f5f7fb; --ra-accent:#234ea9; --ra-accent-soft:#e8efff;
-  --ra-primary:#2855b5; --ra-primary-hover:#1d4298; --ra-ok:#12684d; --ra-ok-bg:#e6f6ef;
-  --ra-warn:#8c4c08; --ra-warn-bg:#fff3dd; --ra-shadow:0 12px 36px rgba(32,54,94,.075);
-}
-html {font-size:17px;}
-body {background:var(--ra-page)!important;margin:0;}
-.gradio-container {
-  --body-background-fill:var(--ra-page); --body-text-color:var(--ra-text);
-  --block-background-fill:var(--ra-panel); --block-border-color:var(--ra-line);
-  --background-fill-primary:var(--ra-panel); --background-fill-secondary:var(--ra-soft);
-  --border-color-primary:var(--ra-line); --input-background-fill:var(--ra-soft);
-  --input-background-fill-focus:var(--ra-panel); --input-border-color:var(--ra-line);
-  --input-placeholder-color:var(--ra-muted); --button-secondary-background-fill:var(--ra-soft);
-  --button-secondary-text-color:var(--ra-text); --button-primary-background-fill:var(--ra-primary);
-  --button-primary-text-color:#ffffff; --body-text-size:18px; --button-large-text-size:17px;
-  --button-medium-text-size:17px; --block-label-text-size:16px; --input-text-size:17px;
-  box-sizing:border-box; background:var(--ra-page)!important; width:100%!important;
-  max-width:none!important; margin:0 auto!important; min-height:100vh;
-  padding:24px clamp(16px,2vw,36px)!important;
-  color:var(--ra-text)!important; font-size:18px!important;
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
-}
-.gradio-container .main, .gradio-container .contain {max-width:none!important;width:100%!important;}
-#ra-header {background:transparent!important;border:0!important;padding:0!important;}
-.ra-topbar {display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
-  padding:16px 20px;background:var(--ra-panel);border:1px solid var(--ra-line);border-radius:20px;box-shadow:var(--ra-shadow);}
-.ra-brand {display:flex;align-items:center;gap:16px;}
-.ra-mark {display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:17px;
-  color:#fff;background:linear-gradient(135deg,#234a9d,#5784ec);font-size:32px;font-weight:800;
-  box-shadow:0 8px 20px rgba(44,95,193,.23);}
-.ra-brand-name {font-size:31px!important;line-height:1.17;font-weight:760;letter-spacing:-1px;color:var(--ra-text);}
-.ra-subtitle {font-size:16px!important;color:var(--ra-muted);margin-top:4px;font-weight:450;}
+html,body,.gradio-container {background:var(--ra-page)!important;color:var(--ra-text)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;}
+.gradio-container {max-width:none!important;padding:0!important;font-size:14px!important;}
+.gradio-container .main {padding:0!important;}
+#ra-shell {max-width:1540px!important;margin:0 auto!important;padding:0 26px 24px!important;gap:0!important;}
+#ra-header {padding:0!important;border:0!important;background:transparent!important;}
+.ra-topbar {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--ra-header);color:var(--ra-header-text);padding:13px 28px;min-height:58px;}
+.ra-brand {display:flex;align-items:center;gap:10px;}
+.ra-mark {width:34px;height:34px;display:grid;place-items:center;border:1px solid #59978b;background:#284740;color:#e0faef;border-radius:6px;font-size:20px;font-weight:750;letter-spacing:-1px;}
+.ra-brand-name {color:#edf5f2!important;font-weight:720;font-size:19px!important;letter-spacing:-.65px;line-height:1.15;}
+.ra-subtitle {color:#adc5be;font-size:11px!important;letter-spacing:.035em;}
 .ra-header-tools {display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
-.ra-mode {color:var(--ra-muted);font-size:15px;line-height:1.6;}
-.ra-mode strong {color:var(--ra-text);font-weight:650;}
-.ra-dot {display:inline-block;width:10px;height:10px;background:#27a477;border-radius:100%;margin-right:8px;}
-.ra-theme-switch {display:flex;align-items:center;padding:5px;gap:4px;border:1px solid var(--ra-line);
-  background:var(--ra-soft);border-radius:13px;}
-.ra-theme-switch button {appearance:none;border:1px solid transparent;border-radius:9px;padding:10px 12px;
-  background:transparent;color:var(--ra-muted);font:inherit;font-size:16px!important;line-height:1.2;
-  cursor:pointer;white-space:nowrap;min-height:42px;}
-.ra-theme-switch button[aria-pressed="true"] {background:var(--ra-panel);color:var(--ra-accent);
-  border-color:var(--ra-line);font-weight:700;box-shadow:0 2px 8px rgba(20,37,64,.08);}
-.ra-theme-switch button:focus-visible, .ra-panel button:focus-visible {outline:3px solid var(--ra-accent);outline-offset:2px;}
-#ra-layout {display:grid!important;grid-template-columns:minmax(265px,.88fr) minmax(440px,2.4fr) minmax(290px,1.05fr);
-  gap:20px!important;align-items:start;margin-top:20px!important;width:100%!important;}
+.ra-mode {font-size:12px;display:flex;align-items:center;gap:8px;color:#c9ded6;}
+.ra-dot {display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ad2ad;}
+.ra-mode strong {font-weight:650;color:var(--ra-header-text);}
+.ra-theme-switch {display:flex;gap:2px;border:1px solid #48625c;border-radius:5px;padding:2px;}
+.ra-theme-switch button {padding:5px 8px;border:0;border-radius:3px;background:transparent;color:#c9ded6;font-size:12px;font-weight:500;cursor:pointer;}
+.ra-theme-switch button[aria-pressed="true"] {background:#3a5750;color:#fff;}
+#ra-account-bar {align-items:center!important;gap:12px!important;padding:10px 0 8px!important;}
+#ra-account-intro {flex:2 1 340px!important;min-width:220px!important;border:0!important;background:transparent!important;padding:0!important;}
+.ra-page-title {font-size:24px!important;font-weight:700;letter-spacing:-.8px;margin:0!important;color:var(--ra-text);}
+.ra-account-note {font-size:12px!important;color:var(--ra-muted);line-height:1.45;margin-top:3px;}
+#ra-account {max-width:360px!important;min-width:240px!important;background:var(--ra-panel)!important;border:1px solid var(--ra-line)!important;border-radius:6px!important;padding:7px 10px!important;box-shadow:none!important;}
+#ra-account input {font-size:13px!important;color:var(--ra-text)!important;}
+#ra-account label {font-size:11px!important;color:var(--ra-muted)!important;}
+#ra-new {min-width:155px!important;max-width:200px!important;min-height:39px!important;align-self:center!important;}
+#ra-nav {border:0!important;background:transparent!important;}
+#ra-nav > .tab-nav {border:0!important;border-bottom:1px solid var(--ra-line)!important;gap:24px!important;padding:0!important;}
+#ra-nav .tab-nav button {font-size:14px!important;font-weight:580!important;color:var(--ra-muted)!important;border:0!important;border-radius:0!important;background:transparent!important;padding:12px 2px!important;}
+#ra-nav .tab-nav button.selected, #ra-nav .tab-nav button[aria-selected="true"] {color:var(--ra-accent)!important;border-bottom:2px solid var(--ra-accent)!important;}
+#ra-nav .tabitem {border:0!important;background:transparent!important;padding:16px 0 0!important;}
+#ra-layout {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(280px,340px);align-items:start;gap:18px!important;}
 #ra-layout > * {min-width:0!important;width:auto!important;}
-.ra-panel {background:var(--ra-panel)!important;border:1px solid var(--ra-line)!important;
-  border-radius:20px!important;padding:22px!important;gap:17px!important;box-shadow:var(--ra-shadow);}
-.ra-title {font-size:23px!important;font-weight:720;line-height:1.25;color:var(--ra-text);letter-spacing:-.45px;margin:0!important;}
-.ra-help {font-size:16px!important;line-height:1.55;color:var(--ra-muted);margin:7px 0 0!important;}
-.ra-heading {margin-bottom:1px;}
-.ra-panel .block {border-radius:12px!important;}
-.ra-panel label, .ra-panel label span, .ra-panel .label-wrap {font-size:16px!important;line-height:1.5!important;}
-.ra-panel input,.ra-panel textarea,.ra-panel select {font-size:17px!important;color:var(--ra-text)!important;}
-.ra-panel button {font-size:17px!important;line-height:1.45!important;font-weight:600!important;}
-.ra-panel .secondary {background:var(--ra-soft)!important;color:var(--ra-text)!important;border:1px solid var(--ra-line)!important;}
-#ra-chat {background:var(--ra-soft)!important;border:1px solid var(--ra-line)!important;
-  border-radius:15px!important;height:clamp(460px,58vh,750px)!important;min-height:460px;}
-#ra-chat .message-row,#ra-chat .message,#ra-chat .message p,#ra-chat .message li,#ra-chat .prose,
-#ra-chat .prose p,#ra-chat .prose li {font-size:18px!important;line-height:1.6!important;color:var(--ra-text)!important;}
-#ra-chat .message.bot,#ra-chat .bot .message {background:var(--ra-panel)!important;color:var(--ra-text)!important;}
-#ra-chat .message.user,#ra-chat .user .message {background:var(--ra-accent-soft)!important;color:var(--ra-text)!important;}
-.ra-welcome {text-align:center;max-width:500px;margin:auto;padding:24px;color:var(--ra-muted);}
-.ra-welcome .ra-welcome-icon {display:grid;place-items:center;background:var(--ra-accent-soft);
-  color:var(--ra-accent);width:76px;height:76px;border-radius:23px;font-size:34px;margin:0 auto 22px;
-  font-weight:700;box-shadow:0 9px 20px rgba(46,82,155,.08);}
-.ra-welcome h3 {font-size:30px!important;line-height:1.2;color:var(--ra-text);margin:0 0 12px!important;font-weight:750;letter-spacing:-.75px;}
-.ra-welcome p {font-size:18px!important;line-height:1.6;margin:0!important;color:var(--ra-muted);}
-#ra-composer {gap:10px!important;align-items:stretch;}
-#ra-composer textarea {min-height:62px!important;font-size:18px!important;line-height:1.45!important;
-  border-radius:12px!important;background:var(--ra-soft)!important;border:1px solid var(--ra-line)!important;padding:15px!important;}
-#ra-composer textarea::placeholder {color:var(--ra-muted)!important;opacity:1;}
-#ra-send,#ra-new {background:var(--ra-primary)!important;border:1px solid transparent!important;color:#fff!important;
-  font-weight:700!important;min-height:52px;border-radius:12px!important;}
-#ra-send {min-width:100px!important;max-width:126px;}
-#ra-send:hover,#ra-new:hover,#ra-confirm:hover {background:var(--ra-primary-hover)!important;}
-.ra-starter {text-align:left!important;justify-content:flex-start!important;font-size:16px!important;line-height:1.45!important;
-  background:var(--ra-soft)!important;color:var(--ra-text)!important;border:1px solid var(--ra-line)!important;
-  min-height:58px!important;padding:13px 15px!important;white-space:normal!important;border-radius:12px!important;}
-.ra-starter:hover {background:var(--ra-accent-soft)!important;border-color:var(--ra-accent)!important;color:var(--ra-accent)!important;}
-.ra-section {border-top:1px solid var(--ra-line);padding-top:20px;margin-top:5px;}
-.ra-state {border:1px solid var(--ra-line);border-radius:14px;padding:17px;background:var(--ra-soft);font-size:17px;color:var(--ra-text);}
-.ra-state-wait {background:var(--ra-warn-bg);border-color:var(--ra-warn);color:var(--ra-warn);}
-.ra-state-title {font-weight:720;font-size:18px!important;line-height:1.4;margin-bottom:7px;}
-.ra-state p {margin:0!important;font-size:16px!important;line-height:1.6;color:inherit;}
-.ra-metrics {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px;}
-.ra-metric {border:1px solid var(--ra-line);border-radius:14px;padding:15px;background:var(--ra-soft);}
-.ra-metric b {display:block;font-size:32px!important;color:var(--ra-text);font-weight:750;line-height:1.2;}
-.ra-metric span {color:var(--ra-muted);font-size:15px!important;line-height:1.5;}
-.ra-item {border:1px solid var(--ra-line);padding:14px;border-radius:13px;margin:10px 0;background:var(--ra-panel);}
-.ra-item-top {display:flex;justify-content:space-between;gap:7px;align-items:center;flex-wrap:wrap;}
-.ra-ref {font-size:16px!important;font-weight:700;color:var(--ra-text);}
-.ra-pill {font-size:13px!important;font-weight:650;background:var(--ra-ok-bg);color:var(--ra-ok);padding:5px 9px;border-radius:20px;}
+.ra-panel {background:var(--ra-panel)!important;border:1px solid var(--ra-line)!important;border-radius:8px!important;padding:16px!important;gap:12px!important;box-shadow:none!important;}
+.ra-heading {margin:0;}
+.ra-title {font-size:17px!important;color:var(--ra-text);font-weight:660;line-height:1.3;margin:0!important;letter-spacing:-.25px;}
+.ra-help {font-size:12px!important;line-height:1.45;margin:4px 0 0!important;color:var(--ra-muted);}
+.ra-panel .block {box-shadow:none!important;border-radius:5px!important;}
+.ra-panel button,#ra-new {font-size:13px!important;font-weight:560!important;box-shadow:none!important;border-radius:5px!important;}
+.ra-panel button.secondary,#ra-new {background:var(--ra-panel)!important;color:var(--ra-text)!important;border:1px solid var(--ra-line)!important;}
+.ra-panel button.primary {background:var(--ra-primary)!important;color:white!important;border:1px solid var(--ra-primary)!important;}
+.ra-panel button.primary:hover {background:var(--ra-primary-hover)!important;}
+#ra-chat {background:var(--ra-panel)!important;border:1px solid var(--ra-line)!important;border-radius:6px!important;height:clamp(280px,36vh,500px)!important;min-height:280px!important;box-shadow:none!important;}
+#ra-chat .message-row,#ra-chat .message,#ra-chat .message p,#ra-chat .message li,#ra-chat .prose,#ra-chat .prose p {font-size:14px!important;line-height:1.55!important;color:var(--ra-text)!important;}
+#ra-chat .message.bot,#ra-chat .bot .message {background:var(--ra-soft)!important;color:var(--ra-text)!important;border:1px solid var(--ra-line)!important;box-shadow:none!important;}
+#ra-chat .message.user,#ra-chat .user .message {background:var(--ra-accent-soft)!important;color:var(--ra-text)!important;box-shadow:none!important;border:0!important;}
+.ra-welcome {margin:auto;max-width:360px;padding:18px;color:var(--ra-muted);text-align:left;}
+.ra-welcome h3 {font-size:19px!important;font-weight:650;color:var(--ra-text);margin:0 0 8px!important;}
+.ra-welcome p {font-size:14px!important;line-height:1.6;margin:0!important;}
+#ra-composer {align-items:stretch!important;gap:8px!important;}
+#ra-composer textarea {font-size:14px!important;background:var(--ra-panel)!important;color:var(--ra-text)!important;border:1px solid var(--ra-line)!important;border-radius:6px!important;padding:12px!important;min-height:44px!important;box-shadow:none!important;}
+#ra-composer textarea::placeholder {color:var(--ra-muted)!important;}
+#ra-send {min-width:90px!important;max-width:110px!important;}
+#ra-suggestions {gap:6px!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));}
+#ra-suggestions > * {min-width:0!important;width:auto!important;}
+.ra-prompt-label {font-size:11px!important;font-weight:650;color:var(--ra-muted);letter-spacing:.025em;}
+.ra-starter {justify-content:flex-start!important;text-align:left!important;background:var(--ra-soft)!important;border:1px solid var(--ra-line)!important;color:var(--ra-text)!important;min-height:35px!important;padding:6px 10px!important;white-space:normal!important;font-size:12px!important;font-weight:500!important;}
+.ra-starter:hover {background:var(--ra-accent-soft)!important;border-color:var(--ra-accent)!important;}
+.ra-section {border-top:1px solid var(--ra-line);padding-top:13px;margin-top:2px;}
+.ra-state {border-left:3px solid var(--ra-line);background:var(--ra-soft);padding:12px;border-radius:3px;color:var(--ra-text);}
+.ra-state-wait {border-color:var(--ra-warn);background:var(--ra-warn-bg);color:var(--ra-warn);}
+.ra-state-title {font-size:13px!important;line-height:1.4;font-weight:670;margin-bottom:4px;}
+.ra-state p {font-size:12px!important;line-height:1.5;margin:0!important;color:inherit;}
+.ra-metrics {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:11px;}
+.ra-metric {border-bottom:1px solid var(--ra-line);padding:3px 0 10px;}
+.ra-metric b {font-size:26px!important;font-weight:670;display:block;color:var(--ra-text);font-variant-numeric:tabular-nums;}
+.ra-metric span {font-size:12px!important;color:var(--ra-muted);}
+.ra-item {border:1px solid var(--ra-line);padding:10px;border-radius:5px;margin:8px 0;}
+.ra-item-top {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
+.ra-ref {font-size:13px!important;font-weight:650;color:var(--ra-text);}
+.ra-pill,.ra-order-status {display:inline-block;white-space:nowrap;padding:3px 7px;border-radius:4px;background:var(--ra-soft);color:var(--ra-text);font-size:11px!important;font-weight:600;}
+.ra-pill {background:var(--ra-ok-bg);color:var(--ra-ok);}
 .ra-pill.review {background:var(--ra-warn-bg);color:var(--ra-warn);}
-.ra-item p {margin:9px 0 0!important;font-size:16px!important;color:var(--ra-muted);overflow-wrap:anywhere;}
-.ra-empty {font-size:16px!important;color:var(--ra-muted);line-height:1.6;padding:7px 1px;}
-.ra-note {font-size:15px!important;line-height:1.6;color:var(--ra-muted);background:var(--ra-soft);
-  padding:13px;border-radius:12px;border:1px solid var(--ra-line);}
-#ra-confirm,#ra-cancel {min-height:48px;border-radius:12px!important;}
-#ra-confirm {background:var(--ra-primary)!important;color:white!important;}
-#ra-trace {border:1px solid var(--ra-line)!important;border-radius:13px!important;}
-#ra-trace button,#ra-trace .label-wrap {font-size:17px!important;}
-@media (max-width:1250px) {
-  #ra-layout {grid-template-columns:minmax(240px,.8fr) minmax(380px,2fr);}
-  #ra-activity {grid-column:1/-1;}
-}
-@media (max-width:760px) {
-  .gradio-container {padding:12px!important;}
-  #ra-layout {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;}
-  #ra-layout > * {grid-column:1!important;}
-  .ra-panel {padding:16px!important;}
-  .ra-topbar {padding:14px;}
-  .ra-header-tools {gap:10px;}
-  .ra-brand-name {font-size:27px!important;}
-  #ra-chat {height:480px!important;}
-  .ra-welcome h3 {font-size:25px!important;}
-}
+.ra-item p {font-size:12px!important;color:var(--ra-muted);margin:6px 0 0!important;overflow-wrap:anywhere;}
+.ra-empty {font-size:12px!important;line-height:1.5;color:var(--ra-muted);}
+#ra-trace {border:1px solid var(--ra-line)!important;border-radius:5px!important;}
+#ra-trace button {font-size:13px!important;}
+.ra-records {display:flex;flex-direction:column;gap:20px;}
+.ra-order-meta {font-size:12px;color:var(--ra-muted);margin:5px 0 9px;}
+.ra-evidence-title {margin:0 0 8px!important;font-size:16px!important;letter-spacing:-.2px;color:var(--ra-text);font-weight:650;}
+.ra-order-scroll {overflow:auto;border:1px solid var(--ra-line);border-radius:5px;max-height:420px;}
+.ra-order-table {width:100%;border-collapse:collapse;text-align:left;font-size:13px;color:var(--ra-text);font-variant-numeric:tabular-nums;}
+.ra-order-table th,.ra-order-table td {border-bottom:1px solid var(--ra-line)!important;border-left:0!important;border-right:0!important;padding:10px 12px!important;white-space:nowrap;font-size:13px!important;}
+.ra-order-table thead th {position:sticky;top:0;background:var(--ra-soft);color:var(--ra-muted);font-weight:600;font-size:11px!important;}
+.ra-order-table tbody th {font-weight:650;}
+.ra-order-table tbody tr:last-child td,.ra-order-table tbody tr:last-child th {border-bottom:0!important;}
+.ra-order-status.delivered,.ra-order-status.captured {background:var(--ra-ok-bg);color:var(--ra-ok);}
+.ra-order-status.shipped {background:var(--ra-accent-soft);color:var(--ra-accent);}
+.ra-order-status.processing,.ra-order-status.confirmed {background:var(--ra-warn-bg);color:var(--ra-warn);}
+.ra-order-status.cancelled,.ra-order-status.failed {background:var(--ra-danger-bg);color:var(--ra-danger);}
+.ra-note {font-size:12px!important;color:var(--ra-muted);line-height:1.5;}
+.ra-policy-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;}
+.ra-policy {border-bottom:1px solid var(--ra-line);padding:14px 0;}
+.ra-policy h3 {font-size:14px!important;font-weight:660;color:var(--ra-text);margin:0 0 4px!important;}
+.ra-policy p {font-size:13px!important;line-height:1.55;color:var(--ra-muted);margin:0!important;}
+button:focus-visible,.ra-order-scroll:focus-visible {outline:2px solid var(--ra-accent)!important;outline-offset:2px;}
+@media(max-width:900px) {#ra-shell {padding:0 12px 18px!important;}#ra-layout {grid-template-columns:minmax(0,1fr);}#ra-account {max-width:none!important;}#ra-account-bar {flex-wrap:wrap!important;}.ra-topbar {padding:12px;}.ra-header-tools{gap:8px;}.ra-policy-list{grid-template-columns:1fr;}}
+@media(max-width:540px){#ra-suggestions{grid-template-columns:1fr;}#ra-new{max-width:none!important;}#ra-account-bar{display:flex!important;flex-direction:column!important;align-items:stretch!important;}.ra-header-tools{width:100%;justify-content:space-between;}.ra-mode{font-size:11px;}}
 """
 
 THEME_JS = r"""
 () => {
   const root = document.documentElement;
-  const key = "resolveai.theme.v2";
+  const key = "resolveai.theme.v3";
   function readTheme() {
     try {
       const saved = localStorage.getItem(key);
       if (saved === "light" || saved === "dark") return saved;
     } catch (_) {}
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return "light";
   }
   function applyTheme(mode) {
     root.dataset.raTheme = mode;
@@ -235,15 +176,20 @@ THEME_JS = r"""
 """
 
 WELCOME = """
-<div class="ra-welcome"><div class="ra-welcome-icon">↗</div>
-<h3>How can we help?</h3><p>Ask about an order, a replacement, a cancellation or a refund. Choose an example to get started.</p></div>
+<div class="ra-welcome"><h3>Start a support conversation</h3><p>Ask a question in your own words. You can look up the selected customer’s order IDs in Order records.</p></div>
 """
 
-def new_session(customer_id):
+def new_session(customer_id, old_sid=None):
+    if customer_id not in ACCOUNTS:
+        raise ValueError("Unknown demo customer")
+    old = sessions.pop(old_sid, None)
+    if old is not None:
+        old.ctx.conn.close()
     sid = uuid.uuid4().hex
     sessions[sid] = agent.start_session(base_db, customer_id)
     while len(sessions) > MAX_SESSIONS:
-        sessions.popitem(last=False)
+        _, evicted = sessions.popitem(last=False)
+        evicted.ctx.conn.close()
     return sid
 
 
@@ -281,14 +227,26 @@ def render_state(sid):
         status += '<div class="ra-empty">No requests or tickets in this conversation.</div>'
     trace = json.dumps(session.trace[-8:], indent=2, default=str)
     show = gr.update(visible=session.pending is not None)
-    return pending, status, trace, show, show
+    orders = list_customer_orders(session.ctx.conn, session.ctx.customer_id)
+    suggestions = starter_messages(session.ctx, orders)
+    return (pending, status, trace, show, show, order_dashboard(session.ctx, orders),
+            *[gr.update(value=p, interactive=True) for p in suggestions])
 
 
-def on_load(customer_label):
-    customer_id = customer_label.split(" - ")[0]
-    sid = new_session(customer_id)
-    return (sid, [], "", *render_state(sid),
-            *[gr.update(value=p) for p in STARTERS[customer_id]])
+def on_load(customer_label, old_sid=None):
+    customer_id = LABEL_TO_ID.get(customer_label)
+    if customer_id is None:
+        raise gr.Error("Select a valid demo account.")
+    sid = new_session(customer_id, old_sid)
+    return (sid, [], "", *render_state(sid))
+
+
+def expired_panels():
+    return ('<div class="ra-state">Session expired. Start a new conversation.</div>',
+            '<div class="ra-empty">Session unavailable.</div>', '[]',
+            gr.update(visible=False), gr.update(visible=False),
+            '<div class="ra-empty">Select a demo account to see orders.</div>',
+            *[gr.update(interactive=False) for _ in range(4)])
 
 
 def expired(chat):
@@ -298,7 +256,7 @@ def expired(chat):
 def on_send(sid, text, chat):
     chat = chat or []
     if sid not in sessions:
-        return expired(chat), "", *[gr.update() for _ in range(5)]
+        return expired(chat), "", *expired_panels()
     if not (text or "").strip():
         return chat, "", *render_state(sid)
     text = text.strip()
@@ -309,7 +267,7 @@ def on_send(sid, text, chat):
 
 def on_confirm(sid, chat):
     if sid not in sessions:
-        return expired(chat), *[gr.update() for _ in range(5)]
+        return expired(chat), *expired_panels()
     session = sessions[sid]
     if session.pending is None:
         return chat, *render_state(sid)
@@ -321,7 +279,7 @@ def on_confirm(sid, chat):
 
 def on_cancel(sid, chat):
     if sid not in sessions:
-        return expired(chat), *[gr.update() for _ in range(5)]
+        return expired(chat), *expired_panels()
     if sessions[sid].pending is None:
         return chat, *render_state(sid)
     reply = agent.cancel_pending(sessions[sid])
@@ -330,12 +288,15 @@ def on_cancel(sid, chat):
     return chat, *render_state(sid)
 
 
-def starter_text(customer, index):
-    return STARTERS[customer.split(" - ")[0]][index]
+def starter_text(sid, index):
+    session = sessions.get(sid)
+    if session is None:
+        return ""
+    return starter_messages(session.ctx)[index]
 
 
 def ui_theme():
-    return gr.themes.Soft(primary_hue="indigo", neutral_hue="slate")
+    return gr.themes.Base(primary_hue="teal", neutral_hue="slate")
 
 
 def build_ui():
@@ -348,61 +309,78 @@ def build_ui():
     if "css" not in launch_args and "css" in blocks_args:
         style["css"] = CSS
     mode = "Rule-based demo" if BACKEND_KIND == "rules" else f"Model backend: {BACKEND_KIND}"
-    with gr.Blocks(title="ResolveAI | Support workspace", **style) as demo:
+    with gr.Blocks(title="ResolveAI | Support operations", **style) as demo:
         gr.HTML(f'''<div class="ra-topbar"><div class="ra-brand"><div class="ra-mark">R</div>
-<div><div class="ra-brand-name">ResolveAI</div><div class="ra-subtitle">Customer support workspace</div></div></div>
-<div class="ra-header-tools"><div class="ra-mode"><strong><span class="ra-dot"></span>{escape(mode)}</strong><br>Sandbox store · Synthetic data only</div>
+<div><div class="ra-brand-name">ResolveAI</div><div class="ra-subtitle">Support operations</div></div></div>
+<div class="ra-header-tools"><div class="ra-mode"><span class="ra-dot"></span><strong>{escape(mode)}</strong> · Synthetic sandbox</div>
 <div class="ra-theme-switch" role="group" aria-label="Colour theme">
-<button type="button" data-ra-theme-choice="light" aria-pressed="false">☀ Light</button>
-<button type="button" data-ra-theme-choice="dark" aria-pressed="false">☾ Dark</button>
+<button type="button" data-ra-theme-choice="light" aria-pressed="false">Light</button>
+<button type="button" data-ra-theme-choice="dark" aria-pressed="false">Dark</button>
 </div></div></div>''', elem_id="ra-header")
         sid = gr.State("")
-        with gr.Row(elem_id="ra-layout"):
-            with gr.Column(scale=2, min_width=235, elem_id="ra-sidebar", elem_classes=["ra-panel"]):
-                gr.HTML(heading("Customer", "Choose a demo account"))
-                customer = gr.Dropdown(LABELS, value=LABELS[0], label="Active account", interactive=True)
-                reset = gr.Button("+ New conversation", variant="secondary", elem_id="ra-new")
-                gr.HTML('<div class="ra-section">'+heading("Try a request", "Examples for the selected account")+'</div>')
-                starters = [gr.Button(p, variant="secondary", elem_classes=["ra-starter"]) for p in STARTERS["CUS-001"]]
-                gr.HTML('<div class="ra-note">Switching accounts or starting a new conversation resets the simulated session.</div>')
-            with gr.Column(scale=5, min_width=400, elem_id="ra-conversation", elem_classes=["ra-panel"]):
-                gr.HTML(heading("Conversation", "Order tracking, cancellations, replacements and refunds"))
-                chat_args = dict(height=620, show_label=False, elem_id="ra-chat")
-                chat_params = inspect.signature(gr.Chatbot).parameters
-                if "type" in chat_params:
-                    chat_args["type"] = "messages"
-                if "placeholder" in chat_params:
-                    chat_args["placeholder"] = WELCOME
-                chatbot = gr.Chatbot(**chat_args)
-                with gr.Row(elem_id="ra-composer"):
-                    box = gr.Textbox(placeholder="Enter a customer message…", show_label=False, lines=1, max_lines=5, scale=8, container=False)
-                    send = gr.Button("Send →", variant="primary", scale=1, elem_id="ra-send")
-            with gr.Column(scale=3, min_width=270, elem_id="ra-activity", elem_classes=["ra-panel"]):
-                gr.HTML(heading("Action review", "Customer approval is required before a request is submitted."))
-                pending = gr.HTML('<div class="ra-state">No pending action</div>')
-                with gr.Row():
-                    confirm = gr.Button("Confirm", variant="primary", visible=False, elem_id="ra-confirm")
-                    cancel = gr.Button("Dismiss", variant="secondary", visible=False, elem_id="ra-cancel")
-                gr.HTML('<div class="ra-section">'+heading("Session activity")+'</div>')
-                activity = gr.HTML()
-                with gr.Accordion("Tool trace", open=False, elem_id="ra-trace"):
-                    trace = gr.Code(language="json", label="Recent system events", interactive=False)
-        panels = [pending, activity, trace, confirm, cancel]
-        load_outputs = [sid, chatbot, box, *panels, *starters]
+        with gr.Column(elem_id="ra-shell"):
+            with gr.Row(elem_id="ra-account-bar"):
+                gr.HTML(f'<div class="ra-page-title">Customer service</div><div class="ra-account-note">{len(ACCOUNTS)} demo accounts · Synthetic data only · Do not enter personal data</div>', elem_id="ra-account-intro")
+                customer = gr.Dropdown(LABELS, value=LABELS[0], label="Active customer", interactive=True, elem_id="ra-account", scale=1)
+                reset = gr.Button("+ New conversation", variant="secondary", elem_id="ra-new", scale=0)
+            with gr.Tabs(elem_id="ra-nav"):
+                with gr.Tab("Support desk"):
+                    with gr.Row(elem_id="ra-layout"):
+                        with gr.Column(elem_id="ra-conversation", elem_classes=["ra-panel"]):
+                            gr.HTML(heading("Conversation", "Switching customer or starting a new conversation resets the simulated session."))
+                            chat_args = dict(height=420, show_label=False, elem_id="ra-chat")
+                            chat_params = inspect.signature(gr.Chatbot).parameters
+                            if "type" in chat_params:
+                                chat_args["type"] = "messages"
+                            if "placeholder" in chat_params:
+                                chat_args["placeholder"] = WELCOME
+                            if "show_share_button" in chat_params:
+                                chat_args["show_share_button"] = False
+                            if "show_copy_button" in chat_params:
+                                chat_args["show_copy_button"] = True
+                            chatbot = gr.Chatbot(**chat_args)
+                            with gr.Row(elem_id="ra-composer"):
+                                box = gr.Textbox(placeholder="Type a customer message…", show_label=False, lines=1, max_lines=4, scale=8, container=False)
+                                send = gr.Button("Send", variant="primary", scale=1, elem_id="ra-send")
+                            gr.HTML('<div class="ra-prompt-label">Suggested requests</div>')
+                            with gr.Row(elem_id="ra-suggestions"):
+                                starters = [gr.Button(p, variant="secondary", interactive=False, elem_classes=["ra-starter"])
+                                            for p in ("Track an order", "Cancel an order", "Replace a damaged item", "Request a refund")]
+                        with gr.Column(elem_id="ra-activity", elem_classes=["ra-panel"]):
+                            gr.HTML(heading("Action review", "Requests require explicit customer approval."))
+                            pending = gr.HTML('<div class="ra-state">No pending action</div>')
+                            with gr.Row():
+                                confirm = gr.Button("Confirm", variant="primary", visible=False, elem_id="ra-confirm")
+                                cancel = gr.Button("Dismiss", variant="secondary", visible=False, elem_id="ra-cancel")
+                            gr.HTML('<div class="ra-section">'+heading("Session activity")+'</div>')
+                            activity = gr.HTML()
+                            with gr.Accordion("Tool activity", open=False, elem_id="ra-trace"):
+                                trace = gr.Code(language="json", label="Recent tool events", interactive=False)
+                with gr.Tab("Order records"):
+                    with gr.Column(elem_classes=["ra-panel"]):
+                        gr.HTML(heading("Customer records", "Read-only business records from the active session. Use these to verify assistant responses."))
+                        dashboard = gr.HTML('<div class="ra-empty">Choose an account to view records.</div>')
+                with gr.Tab("Policy reference"):
+                    with gr.Column(elem_classes=["ra-panel"]):
+                        gr.HTML(heading("Store policies", "The same policy settings used by ResolveAI's server-side checks."))
+                        gr.HTML(policy_reference(agent.pol))
+                        gr.HTML('<div class="ra-note">This is a simulated store, not a production account or payment system. See <a href="https://github.com/dipankar-datasci/ResolveAI" target="_blank" rel="noopener noreferrer">project documentation and model evaluation</a> for measured results and limitations.</div>')
+        panels = [pending, activity, trace, confirm, cancel, dashboard, *starters]
+        load_outputs = [sid, chatbot, box, *panels]
         demo.load(fn=None, inputs=None, outputs=None, js=THEME_JS, queue=False)
-        demo.load(on_load, customer, load_outputs)
-        customer.change(on_load, customer, load_outputs)
-        reset.click(on_load, customer, load_outputs)
+        demo.load(on_load, [customer, sid], load_outputs, **SESSION_QUEUE)
+        customer.change(on_load, [customer, sid], load_outputs, **SESSION_QUEUE)
+        reset.click(on_load, [customer, sid], load_outputs, **SESSION_QUEUE)
         def make_fill(index):
-            def fill(label):
-                return starter_text(label, index)
+            def fill(session_id):
+                return starter_text(session_id, index)
             return fill
         for index, button in enumerate(starters):
-            button.click(make_fill(index), customer, box)
-        box.submit(on_send, [sid, box, chatbot], [chatbot, box, *panels])
-        send.click(on_send, [sid, box, chatbot], [chatbot, box, *panels])
-        confirm.click(on_confirm, [sid, chatbot], [chatbot, *panels])
-        cancel.click(on_cancel, [sid, chatbot], [chatbot, *panels])
+            button.click(make_fill(index), sid, box, **SESSION_QUEUE)
+        box.submit(on_send, [sid, box, chatbot], [chatbot, box, *panels], **SESSION_QUEUE)
+        send.click(on_send, [sid, box, chatbot], [chatbot, box, *panels], **SESSION_QUEUE)
+        confirm.click(on_confirm, [sid, chatbot], [chatbot, *panels], **SESSION_QUEUE)
+        cancel.click(on_cancel, [sid, chatbot], [chatbot, *panels], **SESSION_QUEUE)
     return demo
 
 
